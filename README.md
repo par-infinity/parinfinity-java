@@ -2,6 +2,8 @@
 
 For Java 11 or newer.
 
+[SDK page](https://par-infinity.com/developers/sdks/) | [API reference](https://par-infinity.com/developers/api/)
+
 ## Install
 
 Add it to your `pom.xml`:

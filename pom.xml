@@ -6,7 +6,7 @@
     <packaging>jar</packaging>
     <name>parinfinity-sdk</name>
     <version>0.1.0</version>
-    <url>https://par-infinity.com</url>
+    <url>https://par-infinity.com/developers/sdks/</url>
     <description>Java SDK for the PAR Infinity CPaaS API</description>
 
     <licenses>
