@@ -4,12 +4,7 @@ For Java 11 or newer.
 
 ## Install
 
-```bash
-git clone https://github.com/par-infinity/parinfinity-java.git
-cd parinfinity-java && mvn install -DskipTests
-```
-
-Then add it to your `pom.xml`:
+Add it to your `pom.xml`:
 
 ```xml
 <dependency>
