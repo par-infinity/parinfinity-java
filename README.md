@@ -13,7 +13,7 @@ Then add it to your `pom.xml`:
 
 ```xml
 <dependency>
-    <groupId>com.parinfinity</groupId>
+    <groupId>com.par-infinity</groupId>
     <artifactId>parinfinity-sdk</artifactId>
     <version>0.1.0</version>
 </dependency>
