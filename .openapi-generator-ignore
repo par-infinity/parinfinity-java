@@ -1,0 +1,19 @@
+# Handwritten or not needed: the generator leaves these alone
+README.md
+git_push.sh
+.travis.yml
+.gitlab-ci.yml
+.github/**
+pom.xml
+build.gradle
+build.sbt
+settings.gradle
+gradle.properties
+gradlew
+gradlew.bat
+gradle/**
+src/test/**
+src/main/java/com/parinfinity/sdk/**
+src/main/AndroidManifest.xml
+.gitignore
+LICENSE
