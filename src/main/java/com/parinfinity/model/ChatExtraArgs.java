@@ -35,7 +35,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 import com.parinfinity.ApiClient;
 /**
- * Optional model settings. No other names are accepted.
+ * Optional model settings. They can also be given next to &#x60;model&#x60;, without &#x60;extra_args&#x60;. No other names are accepted.
  */
 @JsonPropertyOrder({
   ChatExtraArgs.JSON_PROPERTY_TEMPERATURE,

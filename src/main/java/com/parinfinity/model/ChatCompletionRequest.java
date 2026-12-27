@@ -40,6 +40,7 @@ import com.parinfinity.ApiClient;
   ChatCompletionRequest.JSON_PROPERTY_MODEL,
   ChatCompletionRequest.JSON_PROPERTY_MESSAGES,
   ChatCompletionRequest.JSON_PROPERTY_MAX_OUTPUT_TOKENS,
+  ChatCompletionRequest.JSON_PROPERTY_STREAM,
   ChatCompletionRequest.JSON_PROPERTY_EXTRA_ARGS
 })
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0")
@@ -55,6 +56,10 @@ public class ChatCompletionRequest {
   public static final String JSON_PROPERTY_MAX_OUTPUT_TOKENS = "max_output_tokens";
   @javax.annotation.Nullable
   private Integer maxOutputTokens;
+
+  public static final String JSON_PROPERTY_STREAM = "stream";
+  @javax.annotation.Nullable
+  private Boolean stream = false;
 
   public static final String JSON_PROPERTY_EXTRA_ARGS = "extra_args";
   @javax.annotation.Nullable
@@ -144,6 +149,30 @@ public class ChatCompletionRequest {
   }
 
 
+  public ChatCompletionRequest stream(@javax.annotation.Nullable Boolean stream) {
+    this.stream = stream;
+    return this;
+  }
+
+  /**
+   * &#x60;true&#x60;: the answer comes in parts, as server-sent events.
+   * @return stream
+   */
+  @javax.annotation.Nullable
+  @JsonProperty(value = JSON_PROPERTY_STREAM, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  public Boolean getStream() {
+    return stream;
+  }
+
+
+  @JsonProperty(value = JSON_PROPERTY_STREAM, required = false)
+  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  public void setStream(@javax.annotation.Nullable Boolean stream) {
+    this.stream = stream;
+  }
+
+
   public ChatCompletionRequest extraArgs(@javax.annotation.Nullable ChatExtraArgs extraArgs) {
     this.extraArgs = extraArgs;
     return this;
@@ -183,12 +212,13 @@ public class ChatCompletionRequest {
     return Objects.equals(this.model, chatCompletionRequest.model) &&
         Objects.equals(this.messages, chatCompletionRequest.messages) &&
         Objects.equals(this.maxOutputTokens, chatCompletionRequest.maxOutputTokens) &&
+        Objects.equals(this.stream, chatCompletionRequest.stream) &&
         Objects.equals(this.extraArgs, chatCompletionRequest.extraArgs);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(model, messages, maxOutputTokens, extraArgs);
+    return Objects.hash(model, messages, maxOutputTokens, stream, extraArgs);
   }
 
   @Override
@@ -198,6 +228,7 @@ public class ChatCompletionRequest {
     sb.append("    model: ").append(toIndentedString(model)).append("\n");
     sb.append("    messages: ").append(toIndentedString(messages)).append("\n");
     sb.append("    maxOutputTokens: ").append(toIndentedString(maxOutputTokens)).append("\n");
+    sb.append("    stream: ").append(toIndentedString(stream)).append("\n");
     sb.append("    extraArgs: ").append(toIndentedString(extraArgs)).append("\n");
     sb.append("}");
     return sb.toString();
@@ -261,6 +292,11 @@ public class ChatCompletionRequest {
     // add `max_output_tokens` to the URL query string
     if (getMaxOutputTokens() != null) {
       joiner.add(String.format(java.util.Locale.ROOT, "%smax_output_tokens%s=%s", prefix, suffix, ApiClient.urlEncode(ApiClient.valueToString(getMaxOutputTokens()))));
+    }
+
+    // add `stream` to the URL query string
+    if (getStream() != null) {
+      joiner.add(String.format(java.util.Locale.ROOT, "%sstream%s=%s", prefix, suffix, ApiClient.urlEncode(ApiClient.valueToString(getStream()))));
     }
 
     // add `extra_args` to the URL query string

@@ -12,7 +12,7 @@ Add it to your `pom.xml`:
 <dependency>
     <groupId>com.par-infinity</groupId>
     <artifactId>parinfinity-sdk</artifactId>
-    <version>0.1.1</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -29,7 +29,7 @@ System.out.println(sent.getOriginationMessageId()); // a list for messages over 
 var orders = client.numbers.inboundOrders(1, 50).getData();
 ```
 
-Areas: `sms`, `account`, `numbers`, `voice`, `email`, `whatsapp`, `media`, `flow`, `ai`.
+Areas: `sms`, `account`, `numbers`, `voice`, `email`, `whatsapp`, `rcs`, `media`, `flow`, `ai`.
 
 Errors: `ApiException` (`getCode()`, `Client.reason(e)`), and the unchecked `ConnectionFailedException`, `ResultUnknownException` and `InvalidSignatureException`.
 
@@ -45,6 +45,16 @@ Webhooks: `Webhooks.verify(secret, headers, rawBody)` with the raw body, before 
 - Keep the API key on your server, never in an app or web page.
 
 `bind_name` / `bindName` is the name of your SMS account in the portal. Every method is described in [docs](docs).
+
+## AI
+
+- Do not set `stream`, and do not use the plain text format for transcriptions: the SDK reads JSON answers only. The call raises an error after the API did the work, so it can be charged. To stream, use a library made for OpenAI with the base URL `https://api.par-infinity.com/api/v1/ai/openai`.
+- An answer can take longer than the usual 30 seconds: set `timeout` in `Client.Options`.
+
+## Changed in 0.2.0
+
+- New: RCS messages, and the AI endpoints in the OpenAI format.
+- `createTranscription` and `createChatCompletion` take the idempotency key after the other required values, because it is optional now. **Change your calls.** `ChatMessage.getContent()` returns an `Object`: text or a list of parts.
 
 ## License
 

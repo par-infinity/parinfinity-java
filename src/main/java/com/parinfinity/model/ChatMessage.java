@@ -90,7 +90,7 @@ public class ChatMessage {
 
   public static final String JSON_PROPERTY_CONTENT = "content";
   @javax.annotation.Nullable
-  private String content;
+  private Object content = null;
 
   public static final String JSON_PROPERTY_TOOL_CALLS = "tool_calls";
   @javax.annotation.Nullable
@@ -127,26 +127,26 @@ public class ChatMessage {
   }
 
 
-  public ChatMessage content(@javax.annotation.Nullable String content) {
+  public ChatMessage content(@javax.annotation.Nullable Object content) {
     this.content = content;
     return this;
   }
 
   /**
-   * Text. May be null only for an &#x60;assistant&#x60; message with &#x60;tool_calls&#x60;.
+   * Text, or a list of parts (text and, for some models, images). May be null only for an &#x60;assistant&#x60; message with &#x60;tool_calls&#x60;.
    * @return content
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_CONTENT, required = false)
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-  public String getContent() {
+  public Object getContent() {
     return content;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_CONTENT, required = false)
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-  public void setContent(@javax.annotation.Nullable String content) {
+  public void setContent(@javax.annotation.Nullable Object content) {
     this.content = content;
   }
 

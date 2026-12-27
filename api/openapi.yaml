@@ -63,12 +63,17 @@ tags:
 - description: "Send WhatsApp messages and list your WhatsApp businesses, numbers,\
     \ templates and interactive messages"
   name: WhatsApp
+- description: "Send RCS messages (Google RCS for Business) from your own agents,\
+    \ check numbers and list your agents and templates"
+  name: RCS
 - description: Files of your Media Center
   name: Media
 - description: Start your flows
   name: Flow
 - description: |
     Chat completions and speech to text. AI must be enabled for your account, and the API key needs the **ai** scope.
+
+    Libraries and tools made for OpenAI work with the base URL `https://api.par-infinity.com/api/v1/ai/openai` and your API key.
 
     ## Charges
     Each request reserves an amount from your balance and settles it when the usage is known: `reserved`, then
@@ -84,15 +89,15 @@ tags:
     the API key, the allowed IPs and the rate limit have the usual form.
   name: AI
 - description: |
-    Receive call events (Enterprise and Wholesale accounts with voice), received SMS, SMS delivery reports and WhatsApp
-    messages and statuses on your own HTTPS endpoint.
+    Receive call events (Enterprise and Wholesale accounts with voice), received SMS, SMS delivery reports, and WhatsApp
+    and RCS messages and statuses on your own HTTPS endpoint.
 
     ## Setup
     1. Open **Utilities → Webhooks** (needs the *API access settings* permission).
     2. Enter your callback URL: `https://` only, a public address, at most 500 characters, no `#` fragment.
     3. Enter a verify token and choose the authentication (below), then click **Verify and save**. Copy the
        signing secret shown after saving (it is shown once).
-    4. Subscribe to the fields you want: `call_notification`, `whatsapp_received`, `whatsapp_status`, `sms_received` (also set
+    4. Subscribe to the fields you want: `call_notification`, `whatsapp_received`, `whatsapp_status`, `rcs_received`, `rcs_status`, `sms_received` (also set
        the number's SMS forwarding to **Webhook → My account webhook**). `sms_status` is not a field here: delivery reports go to the
        SMS account's **HTTP DLR URL** (see **SMS account callbacks**). For 3CX no setup is needed here: set the
        number's **Send SMS to** to **Webhook → 3CX webhook URL** on **Numbers** (see **SMS → 3CX SMS provider**).
@@ -138,7 +143,7 @@ tags:
     Events are sent as `POST` with a JSON body (see **call_notification** below). Any 2xx answer within 5 seconds
     is a success. Otherwise we retry after 10 seconds, 1 minute and 5 minutes (4 attempts in total).
     Retries carry the same `event_id`, so ignore events you have already processed.
-    WhatsApp events can arrive out of order, and a retry can take up to a minute longer: use `timestamp`.
+    WhatsApp and RCS events can arrive out of order, and a retry can take up to a minute longer: use `timestamp`.
     After 20 events in a row fail all attempts, the webhook is paused; fix your endpoint and contact support to resume it.
 
     ## SMS account callbacks (no Webhooks page setup)
@@ -153,7 +158,7 @@ tags:
 
     ## Testing and logs
     The **Test** button next to a field posts a sample event with `"test": true`. **Recent deliveries** on the same page lists every
-    verification, test, call and WhatsApp event of the last 7 days with the HTTP status, time and error; search by call
+    verification, test, call, WhatsApp and RCS event of the last 7 days with the HTTP status, time and error; search by call
     or message ID.
   name: Webhooks
 paths:
@@ -8867,6 +8872,715 @@ paths:
           --header 'Authorization: *****'
       x-accepts:
       - application/json
+  /rcs/send/:
+    post:
+      description: |
+        The API key needs the **rcs** scope and RCS must be active on your account. Your main KYC must be completed.
+
+        What to send depends on `message_type`:
+
+        - `text`: `message` (up to 3072 characters).
+        - `file`: `media_id` (from **Media**) or `link`, and optionally `thumbnail`. Links must be public and must not redirect.
+        - `card`: `card`, one rich card.
+        - `carousel`: `cards`, 2 to 10 rich cards, and optionally `card_width`.
+        - `template`: `template_id` and its `variables`. Templates are made on **RCS → Templates**.
+
+        `suggestions` adds up to 11 buttons below the message (reply, open a link, call, show or share a location, calendar event, copy
+        text). A card has up to 4 of its own.
+
+        The answer is `200` also when Google refused the message: check `status` (`sent` or `failed`). `error_code` `404` means that
+        the number cannot be reached by RCS with this agent: send it another way, for example by SMS. `503` in `error_code` means Google
+        was busy and did not take the message.
+
+        A message is charged when it is delivered: the text rate of your RCS rate plan for `text`, the rich rate for everything else.
+        If RCS is blocked in your rate plan, the answer is `403`.
+
+        A number on your opt-out list for RCS answers `403`. After a user taps **Unsubscribe** in Google Messages, only messages with
+        `traffic_type` `authentication`, `service_request` or `acknowledgement` can be sent to them.
+      operationId: sendRcsMessage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendRcsMessageRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendRcsMessageResponse"
+          description: Success
+        "400":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 400
+                  message: Bad Request
+                  reason: Invalid response body
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 401
+                  message: Unauthorized
+                  reason: Invalid token
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 403
+                  message: Forbidden
+                  reason: Scope not allowed
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+        "405":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 405
+                  message: Method Not Allowed
+                  reason: Invalid request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+        "415":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 415
+                  message: Unsupported Media Type
+                  reason: Invalid Content Type
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+        "422":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 422
+                  message: Unprocessable Entity
+                  reason: Could not process your request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 429
+                  message: Too many request
+                  reason: API Rate limit exceeded
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 500
+                  message: Internal Server Error
+                  reason: Cannot fetch details
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+      security:
+      - ApiKeyAuth: []
+      summary: Send an RCS message
+      tags:
+      - RCS
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location --request POST 'https://api.par-infinity.com/api/v1/rcs/send/' \
+          --header 'Content-Type: application/json' \
+          --header 'Authorization: *****' \
+          --data '{"from": "my-agent", "to": "12025550123", "message_type": "text", "traffic_type": "authentication", "ttl": 600, "message": "Your code is 482913", "suggestions": [{"type": "copy", "text": "Copy code", "copy_text": "482913"}]}'
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+  /rcs/status/:
+    get:
+      description: |
+        The API key needs the **rcs** scope and RCS must be active on your account.
+
+        `status` is `queued`, `sent`, `delivered`, `read`, `failed`, `revoked`, or `expired` (its `ttl` ended before it was delivered).
+      operationId: rcsMessageStatus
+      parameters:
+      - description: '`id` from **Send an RCS message**'
+        explode: true
+        in: query
+        name: message_id
+        required: true
+        schema:
+          example: 0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcsMessageStatusResponse"
+          description: Success
+        "401":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 401
+                  message: Unauthorized
+                  reason: Invalid token
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 403
+                  message: Forbidden
+                  reason: Scope not allowed
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 404
+                  message: Not Found
+                  reason: Invalid Number Id
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 405
+                  message: Method Not Allowed
+                  reason: Invalid request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+        "422":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 422
+                  message: Unprocessable Entity
+                  reason: Could not process your request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 429
+                  message: Too many request
+                  reason: API Rate limit exceeded
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 500
+                  message: Internal Server Error
+                  reason: Cannot fetch details
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+      security:
+      - ApiKeyAuth: []
+      summary: Get the status of an RCS message
+      tags:
+      - RCS
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location 'https://api.par-infinity.com/api/v1/rcs/status/?message_id=0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10' \
+          --header 'Authorization: *****'
+      x-accepts:
+      - application/json
+  /rcs/revoke/:
+    post:
+      description: |
+        The API key needs the **rcs** scope and RCS must be active on your account.
+
+        Works while the message is `sent` and not delivered yet. `revoked` is `false` when it was too late.
+      operationId: revokeRcsMessage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeRcsMessageRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevokeRcsMessageResponse"
+          description: Success
+        "400":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 400
+                  message: Bad Request
+                  reason: Invalid response body
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 401
+                  message: Unauthorized
+                  reason: Invalid token
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 403
+                  message: Forbidden
+                  reason: Scope not allowed
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 404
+                  message: Not Found
+                  reason: Invalid Number Id
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 405
+                  message: Method Not Allowed
+                  reason: Invalid request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+        "415":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 415
+                  message: Unsupported Media Type
+                  reason: Invalid Content Type
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+        "422":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 422
+                  message: Unprocessable Entity
+                  reason: Could not process your request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 429
+                  message: Too many request
+                  reason: API Rate limit exceeded
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 500
+                  message: Internal Server Error
+                  reason: Cannot fetch details
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+        "502":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 502
+                  message: Bad Gateway
+                  reason: Could not originate the call
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Gateway
+        "503":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 503
+                  message: Service Unavailable
+                  reason: Recording service unavailable
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+      security:
+      - ApiKeyAuth: []
+      summary: Take back an RCS message
+      tags:
+      - RCS
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location --request POST 'https://api.par-infinity.com/api/v1/rcs/revoke/' \
+          --header 'Content-Type: application/json' \
+          --header 'Authorization: *****' \
+          --data '{"message_id": "0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10"}'
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+  /rcs/capabilities/:
+    get:
+      description: |
+        The API key needs the **rcs** scope and RCS must be active on your account.
+
+        `reachable` is `false` when the phone has no RCS, or when your agent is not launched on its network. `features` lists what the
+        phone supports.
+      operationId: rcsCapabilities
+      parameters:
+      - description: Agent ID
+        explode: true
+        in: query
+        name: from
+        required: true
+        schema:
+          example: my-agent
+          type: string
+        style: form
+      - description: Number in international format
+        explode: true
+        in: query
+        name: to
+        required: true
+        schema:
+          example: "12025550123"
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcsCapabilitiesResponse"
+          description: Success
+        "401":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 401
+                  message: Unauthorized
+                  reason: Invalid token
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 403
+                  message: Forbidden
+                  reason: Scope not allowed
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+        "405":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 405
+                  message: Method Not Allowed
+                  reason: Invalid request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+        "422":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 422
+                  message: Unprocessable Entity
+                  reason: Could not process your request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 429
+                  message: Too many request
+                  reason: API Rate limit exceeded
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 500
+                  message: Internal Server Error
+                  reason: Cannot fetch details
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+        "502":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 502
+                  message: Bad Gateway
+                  reason: Could not originate the call
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Gateway
+        "503":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 503
+                  message: Service Unavailable
+                  reason: Recording service unavailable
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+      security:
+      - ApiKeyAuth: []
+      summary: Check if a number can receive RCS
+      tags:
+      - RCS
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location 'https://api.par-infinity.com/api/v1/rcs/capabilities/?from=my-agent&to=12025550123' \
+          --header 'Authorization: *****'
+      x-accepts:
+      - application/json
+  /rcs/agents/:
+    get:
+      description: |
+        The API key needs the **rcs** scope and RCS must be active on your account.
+      operationId: listRcsAgents
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListRcsAgentsResponse"
+          description: Success
+        "401":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 401
+                  message: Unauthorized
+                  reason: Invalid token
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 403
+                  message: Forbidden
+                  reason: Scope not allowed
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+        "405":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 405
+                  message: Method Not Allowed
+                  reason: Invalid request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+        "429":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 429
+                  message: Too many request
+                  reason: API Rate limit exceeded
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 500
+                  message: Internal Server Error
+                  reason: Cannot fetch details
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+      security:
+      - ApiKeyAuth: []
+      summary: List your RCS agents
+      tags:
+      - RCS
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location 'https://api.par-infinity.com/api/v1/rcs/agents/' \
+          --header 'Authorization: *****'
+      x-accepts:
+      - application/json
+  /rcs/templates/:
+    get:
+      description: |
+        The API key needs the **rcs** scope and RCS must be active on your account.
+      operationId: listRcsTemplates
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListRcsTemplatesResponse"
+          description: Success
+        "401":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 401
+                  message: Unauthorized
+                  reason: Invalid token
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 403
+                  message: Forbidden
+                  reason: Scope not allowed
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+        "405":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 405
+                  message: Method Not Allowed
+                  reason: Invalid request
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+        "429":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 429
+                  message: Too many request
+                  reason: API Rate limit exceeded
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              example:
+                error:
+                  code: 500
+                  message: Internal Server Error
+                  reason: Cannot fetch details
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+      security:
+      - ApiKeyAuth: []
+      summary: List your RCS templates
+      tags:
+      - RCS
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location 'https://api.par-infinity.com/api/v1/rcs/templates/' \
+          --header 'Authorization: *****'
+      x-accepts:
+      - application/json
   /media/:
     get:
       description: |
@@ -9110,15 +9824,20 @@ paths:
       description: |
         Send a conversation to a model and get its answer. The answer is in `result`.
 
-        Tools are never run by us: when the model wants one, `result` has the tool call for you to run. Streaming is not
-        available: leave `stream` out.
+        Tools are never run by us: when the model wants one, `result` has the tool call for you to run.
+
+        With `stream` = `true` the answer is a list of server-sent events: `data:` with a part of the answer, at the end
+        `event: settlement` and `data: [DONE]`; `event: error` if it fails.
+
+        For a library made for OpenAI, use **Chat completion (OpenAI format)**.
       operationId: createChatCompletion
       parameters:
-      - description: "8 to 128 characters, different for each new request."
+      - description: "Optional, 8 to 128 characters, different for each new request.\
+          \ A repeat with the same key gets the first answer and is charged once."
         explode: false
         in: header
         name: Idempotency-Key
-        required: true
+        required: false
         schema:
           example: order-1042-summary
           maxLength: 128
@@ -9227,12 +9946,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AIErrorResponse"
           description: A limit of your account or API key was reached
-        "501":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AIErrorResponse"
-          description: Streaming is not available
         "502":
           content:
             application/json:
@@ -9269,11 +9982,12 @@ paths:
         **Get an AI request**. With `async` = `false` the answer has the result.
       operationId: createTranscription
       parameters:
-      - description: "8 to 128 characters, different for each new request."
+      - description: "Optional, 8 to 128 characters, different for each new request.\
+          \ A repeat with the same key gets the first answer and is charged once."
         explode: false
         in: header
         name: Idempotency-Key
-        required: true
+        required: false
         schema:
           example: order-1042-summary
           maxLength: 128
@@ -9405,6 +10119,385 @@ paths:
       x-content-type: multipart/form-data
       x-accepts:
       - application/json
+  /ai/openai/models/:
+    get:
+      description: |
+        The models your account can use now.
+      operationId: listAIModels
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AIModelList"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Missing or invalid API key
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: "AI or the model is not enabled for your account, or the API\
+            \ key has no ai scope"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Method Not Allowed
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: A limit of your account or API key was reached
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The service is not available; try again later
+      security:
+      - ApiKeyAuth: []
+      summary: List models (OpenAI format)
+      tags:
+      - AI
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location 'https://api.par-infinity.com/api/v1/ai/openai/models/' \
+          --header 'Authorization: *****'
+      x-accepts:
+      - application/json
+  /ai/openai/models/{model_id}/:
+    get:
+      description: |
+        One model your account can use.
+      operationId: getAIModel
+      parameters:
+      - explode: false
+        in: path
+        name: model_id
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AIModel"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Missing or invalid API key
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: "AI or the model is not enabled for your account, or the API\
+            \ key has no ai scope"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The model does not exist or is not enabled for your account
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Method Not Allowed
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: A limit of your account or API key was reached
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The service is not available; try again later
+      security:
+      - ApiKeyAuth: []
+      summary: Get a model (OpenAI format)
+      tags:
+      - AI
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location 'https://api.par-infinity.com/api/v1/ai/openai/models/{model_id}/' \
+          --header 'Authorization: *****'
+      x-accepts:
+      - application/json
+  /ai/openai/chat/completions/:
+    post:
+      description: |
+        The same service as **Chat completion**, with the request and answer of OpenAI, so that libraries and tools made for
+        OpenAI work: set the base URL to `https://api.par-infinity.com/api/v1/ai/openai` and use your API key.
+
+        With `stream` = `true` the answer is a list of `data:` events with `chat.completion.chunk` objects, then `data: [DONE]`.
+        Tools are never run by us: the answer has the tool call for you to run.
+      operationId: createOpenAIChatCompletion
+      parameters:
+      - description: "Optional, 8 to 128 characters, different for each new request.\
+          \ A repeat with the same key gets the first answer and is charged once."
+        explode: false
+        in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          example: order-1042-summary
+          maxLength: 128
+          minLength: 8
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenAIChatRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIChatResponse"
+            text/event-stream:
+              schema:
+                type: string
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The request is not valid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Missing or invalid API key
+        "402":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Balance not available
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: "AI or the model is not enabled for your account, or the API\
+            \ key has no ai scope"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Method Not Allowed
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: "The Idempotency-Key was used for a different request, or that\
+            \ request is still running"
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The request is too large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Unsupported Media Type
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: A limit of your account or API key was reached
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The request failed
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The service is not available; try again later
+      security:
+      - ApiKeyAuth: []
+      summary: Chat completion (OpenAI format)
+      tags:
+      - AI
+      x-codeSamples:
+      - lang: Python
+        label: OpenAI library
+        source: |
+          from openai import OpenAI
+
+          client = OpenAI(base_url="https://api.par-infinity.com/api/v1/ai/openai", api_key="YOUR_API_KEY")
+          answer = client.chat.completions.create(
+              model="your-model",
+              messages=[{"role": "user", "content": "Hello"}],
+          )
+          print(answer.choices[0].message.content)
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location --request POST 'https://api.par-infinity.com/api/v1/ai/openai/chat/completions/' \
+          --header 'Content-Type: application/json' \
+          --header 'Authorization: *****' \
+          --data '{"model": "your-model", "messages": [{"role": "user", "content": "Hello"}]}'
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+      - text/event-stream
+  /ai/openai/audio/transcriptions/:
+    post:
+      description: |
+        Turn an audio file into text; the answer has the text. For long files, **Transcribe audio** can work in the background.
+      operationId: createOpenAITranscription
+      parameters:
+      - description: "Optional, 8 to 128 characters, different for each new request.\
+          \ A repeat with the same key gets the first answer and is charged once."
+        explode: false
+        in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          example: order-1042-summary
+          maxLength: 128
+          minLength: 8
+          type: string
+        style: simple
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/OpenAITranscriptionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAITranscription"
+            text/plain:
+              schema:
+                type: string
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The request is not valid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Missing or invalid API key
+        "402":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Balance not available
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: "AI or the model is not enabled for your account, or the API\
+            \ key has no ai scope"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Method Not Allowed
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: "The Idempotency-Key was used for a different request, or that\
+            \ request is still running"
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The request is too large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: Unsupported Media Type
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: A limit of your account or API key was reached
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The request failed
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenAIErrorResponse"
+          description: The service is not available; try again later
+      security:
+      - ApiKeyAuth: []
+      summary: Transcribe audio (OpenAI format)
+      tags:
+      - AI
+      x-codeSamples:
+      - lang: cURL
+        label: cURL
+        source: |
+          curl --location --request POST 'https://api.par-infinity.com/api/v1/ai/openai/audio/transcriptions/' \
+          --header 'Authorization: *****' \
+          --form 'file=@"call.wav"' \
+          --form 'model="your-model"'
+      x-content-type: multipart/form-data
+      x-accepts:
+      - application/json
+      - text/plain
   /ai/requests/{request_id}/:
     get:
       description: |
@@ -9705,6 +10798,77 @@ components:
       required:
       - error
       type: object
+    AIModel:
+      example:
+        id: your-model
+        object: model
+        created: 0
+        owned_by: owned_by
+        name: name
+        endpoints:
+        - chat/completions
+        - chat/completions
+      properties:
+        id:
+          description: The value for `model`.
+          example: your-model
+          type: string
+        object:
+          example: model
+          type: string
+        created:
+          type: integer
+        owned_by:
+          type: string
+        name:
+          description: Name of the model.
+          type: string
+        endpoints:
+          description: Where the model can be used.
+          items:
+            enum:
+            - chat/completions
+            - audio/transcriptions
+            type: string
+          type: array
+      required:
+      - created
+      - id
+      - object
+      - owned_by
+      type: object
+    AIModelList:
+      example:
+        object: list
+        data:
+        - id: your-model
+          object: model
+          created: 0
+          owned_by: owned_by
+          name: name
+          endpoints:
+          - chat/completions
+          - chat/completions
+        - id: your-model
+          object: model
+          created: 0
+          owned_by: owned_by
+          name: name
+          endpoints:
+          - chat/completions
+          - chat/completions
+      properties:
+        object:
+          example: list
+          type: string
+        data:
+          items:
+            $ref: "#/components/schemas/AIModel"
+          type: array
+      required:
+      - data
+      - object
+      type: object
     AIRequest:
       example:
         request_id: request_id
@@ -9897,6 +11061,7 @@ components:
         - role: user
           content: Hello
         max_output_tokens: 1
+        stream: false
         extra_args:
           temperature: 6.027456183070403
           top_p: 1.4658129805029452
@@ -9934,14 +11099,34 @@ components:
             of your account.
           minimum: 1
           type: integer
+        stream:
+          default: false
+          description: "`true`: the answer comes in parts, as server-sent events."
+          type: boolean
         extra_args:
           $ref: "#/components/schemas/ChatExtraArgs"
       required:
       - messages
       - model
       type: object
+    ChatContentPart:
+      properties:
+        type:
+          enum:
+          - text
+          - image_url
+          type: string
+        text:
+          description: For `text`.
+          type: string
+        image_url:
+          $ref: "#/components/schemas/ChatContentPart_image_url"
+      required:
+      - type
+      type: object
     ChatExtraArgs:
-      description: Optional model settings. No other names are accepted.
+      description: "Optional model settings. They can also be given next to `model`,\
+        \ without `extra_args`. No other names are accepted."
       example:
         temperature: 6.027456183070403
         top_p: 1.4658129805029452
@@ -9987,6 +11172,13 @@ components:
           type: boolean
       type: object
     ChatMessage:
+      example:
+        role: system
+        content: ""
+        tool_calls:
+        - key: ""
+        - key: ""
+        tool_call_id: tool_call_id
       properties:
         role:
           enum:
@@ -9997,9 +11189,8 @@ components:
           - tool
           type: string
         content:
-          description: Text. May be null only for an `assistant` message with `tool_calls`.
-          nullable: true
-          type: string
+          description: "Text, or a list of parts (text and, for some models, images).\
+            \ May be null only for an `assistant` message with `tool_calls`."
         tool_calls:
           items:
             additionalProperties: true
@@ -11953,6 +13144,42 @@ components:
       required:
       - data
       type: object
+    ListRcsAgentsResponse:
+      example:
+        data:
+        - agent_id: my-agent
+          name: My shop
+        - agent_id: my-agent
+          name: My shop
+      properties:
+        data:
+          items:
+            $ref: "#/components/schemas/RcsAgent"
+          type: array
+      required:
+      - data
+      type: object
+    ListRcsTemplatesResponse:
+      example:
+        data:
+        - template_id: template_id
+          name: name
+          traffic_type: traffic_type
+          variables: 0
+          message: {}
+        - template_id: template_id
+          name: name
+          traffic_type: traffic_type
+          variables: 0
+          message: {}
+      properties:
+        data:
+          items:
+            $ref: "#/components/schemas/RcsTemplate"
+          type: array
+      required:
+      - data
+      type: object
     ListWhatsappBusinessesResponse:
       example:
         data:
@@ -12632,6 +13859,255 @@ components:
       - mrc
       - nrc
       type: object
+    OpenAIChatRequest:
+      description: "The chat request of OpenAI. A field or value that is not supported\
+        \ is refused with `400`, never ignored."
+      example:
+        model: your-model
+        messages:
+        - role: user
+          content: Hello
+        max_tokens: 1
+        max_completion_tokens: 1
+        stream: false
+        stream_options:
+          include_usage: true
+        user: user
+        temperature: 1.4658129805029452
+        top_p: 5.962133916683182
+        seed: 5
+        stop: ""
+        tools:
+        - key: ""
+        - key: ""
+        - key: ""
+        - key: ""
+        - key: ""
+        tool_choice: ""
+        response_format:
+          key: ""
+        frequency_penalty: 2.3021358869347655
+        presence_penalty: 7.061401241503109
+        parallel_tool_calls: true
+      properties:
+        model:
+          description: A model `id` of **List models (OpenAI format)**.
+          example: your-model
+          type: string
+        messages:
+          example:
+          - role: user
+            content: Hello
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+          maxItems: 200
+          minItems: 1
+          type: array
+        max_tokens:
+          description: Most tokens the answer may have; `max_completion_tokens` is
+            the same. The highest value is a limit of your account.
+          minimum: 1
+          type: integer
+        max_completion_tokens:
+          minimum: 1
+          type: integer
+        stream:
+          default: false
+          description: "`true`: the answer comes in parts, as server-sent events that\
+            \ end with `data: [DONE]`."
+          type: boolean
+        stream_options:
+          $ref: "#/components/schemas/OpenAIChatRequest_stream_options"
+        user:
+          description: "Accepted, not used."
+          type: string
+        temperature:
+          type: number
+        top_p:
+          type: number
+        seed:
+          type: integer
+        stop:
+          description: A text or a list of texts.
+        tools:
+          items:
+            additionalProperties: true
+            type: object
+          maxItems: 64
+          type: array
+        tool_choice:
+          description: "A text such as `auto`, or an object."
+        response_format:
+          additionalProperties: true
+          type: object
+        frequency_penalty:
+          type: number
+        presence_penalty:
+          type: number
+        parallel_tool_calls:
+          type: boolean
+      required:
+      - messages
+      - model
+      type: object
+    OpenAIChatResponse:
+      example:
+        id: id
+        object: chat.completion
+        created: 1798000000
+        model: your-model
+        choices:
+        - index: 0
+          finish_reason: stop
+          message:
+            role: system
+            content: ""
+            tool_calls:
+            - key: ""
+            - key: ""
+            tool_call_id: tool_call_id
+        - index: 0
+          finish_reason: stop
+          message:
+            role: system
+            content: ""
+            tool_calls:
+            - key: ""
+            - key: ""
+            tool_call_id: tool_call_id
+        usage:
+          prompt_tokens: 6
+          completion_tokens: 1
+          total_tokens: 5
+          prompt_tokens_details:
+            cached_tokens: 5
+          completion_tokens_details:
+            reasoning_tokens: 2
+      properties:
+        id:
+          description: "Also the `request_id` for **Get an AI request**, which has\
+            \ the charge."
+          type: string
+        object:
+          example: chat.completion
+          type: string
+        created:
+          example: 1798000000
+          type: integer
+        model:
+          example: your-model
+          type: string
+        choices:
+          items:
+            $ref: "#/components/schemas/OpenAIChatResponse_choices_inner"
+          type: array
+        usage:
+          $ref: "#/components/schemas/OpenAIUsage"
+      required:
+      - choices
+      - created
+      - id
+      - model
+      - object
+      type: object
+    OpenAIErrorResponse:
+      example:
+        error:
+          message: This model does not exist or is not enabled for your account
+          type: not_found_error
+          param: param
+          code: model_not_found
+      properties:
+        error:
+          $ref: "#/components/schemas/OpenAIErrorResponse_error"
+      required:
+      - error
+      type: object
+    OpenAITranscription:
+      example:
+        text: "Hello, I am calling about my order."
+        task: task
+        language: language
+        duration: 0.8008281904610115
+        segments:
+        - key: ""
+        - key: ""
+        words:
+        - key: ""
+        - key: ""
+      properties:
+        text:
+          example: "Hello, I am calling about my order."
+          type: string
+        task:
+          description: This and the next fields only with `verbose_json`.
+          type: string
+        language:
+          type: string
+        duration:
+          type: number
+        segments:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        words:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+      required:
+      - text
+      type: object
+    OpenAITranscriptionRequest:
+      properties:
+        file:
+          description: The audio file. Size and length are limited by your account.
+          format: binary
+          type: string
+        model:
+          example: your-model
+          type: string
+        language:
+          example: en
+          type: string
+        prompt:
+          type: string
+        temperature:
+          type: number
+        response_format:
+          default: json
+          enum:
+          - json
+          - text
+          - verbose_json
+          type: string
+      required:
+      - file
+      - model
+      type: object
+    OpenAIUsage:
+      example:
+        prompt_tokens: 6
+        completion_tokens: 1
+        total_tokens: 5
+        prompt_tokens_details:
+          cached_tokens: 5
+        completion_tokens_details:
+          reasoning_tokens: 2
+      nullable: true
+      properties:
+        prompt_tokens:
+          type: integer
+        completion_tokens:
+          type: integer
+        total_tokens:
+          type: integer
+        prompt_tokens_details:
+          $ref: "#/components/schemas/OpenAIUsage_prompt_tokens_details"
+        completion_tokens_details:
+          $ref: "#/components/schemas/OpenAIUsage_completion_tokens_details"
+      type: object
     OrderedPack:
       example:
         country: Australia
@@ -12756,6 +14232,371 @@ components:
       - originate_call_id
       - status
       type: object
+    RcsAgent:
+      example:
+        agent_id: my-agent
+        name: My shop
+      properties:
+        agent_id:
+          example: my-agent
+          type: string
+        name:
+          example: My shop
+          type: string
+      type: object
+    RcsCapabilities:
+      example:
+        to: "12025550123"
+        reachable: true
+        features:
+        - RICHCARD_STANDALONE
+        - RICHCARD_STANDALONE
+      properties:
+        to:
+          example: "12025550123"
+          type: string
+        reachable:
+          type: boolean
+        features:
+          items:
+            example: RICHCARD_STANDALONE
+            type: string
+          type: array
+      type: object
+    RcsCapabilitiesResponse:
+      example:
+        data:
+          to: "12025550123"
+          reachable: true
+          features:
+          - RICHCARD_STANDALONE
+          - RICHCARD_STANDALONE
+      properties:
+        data:
+          $ref: "#/components/schemas/RcsCapabilities"
+      required:
+      - data
+      type: object
+    RcsCard:
+      description: "Needs at least a title, a description or a file"
+      example:
+        title: title
+        description: description
+        media_id: media_id
+        link: link
+        thumbnail: thumbnail
+        alt_text: alt_text
+        height: medium
+        orientation: vertical
+        image_side: left
+        suggestions:
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+      properties:
+        title:
+          maxLength: 200
+          type: string
+        description:
+          maxLength: 2000
+          type: string
+        media_id:
+          description: A file of your Media Center (instead of `link`)
+          type: string
+        link:
+          description: "Public link of an image, GIF, video or PDF"
+          type: string
+        thumbnail:
+          type: string
+        alt_text:
+          description: Describes the image or video for screen readers
+          maxLength: 200
+          type: string
+        height:
+          default: medium
+          enum:
+          - short
+          - medium
+          - tall
+          type: string
+        orientation:
+          default: vertical
+          description: Only for `card`
+          enum:
+          - vertical
+          - horizontal
+          type: string
+        image_side:
+          default: left
+          description: Only for a horizontal card
+          enum:
+          - left
+          - right
+          type: string
+        suggestions:
+          items:
+            $ref: "#/components/schemas/RcsSuggestion"
+          maxItems: 4
+          type: array
+      type: object
+    RcsMessageStatus:
+      example:
+        id: id
+        from: my-agent
+        to: "12025550123"
+        message_type: text
+        traffic_type: authentication
+        status: queued
+        error: error
+        error_code: error_code
+        sent_at: 2026-12-27T10:15:02Z
+        delivered_at: delivered_at
+        read_at: read_at
+      properties:
+        id:
+          type: string
+        from:
+          example: my-agent
+          type: string
+        to:
+          example: "12025550123"
+          type: string
+        message_type:
+          example: text
+          type: string
+        traffic_type:
+          example: authentication
+          type: string
+        status:
+          enum:
+          - queued
+          - sent
+          - delivered
+          - read
+          - failed
+          - revoked
+          - expired
+          type: string
+        error:
+          type: string
+        error_code:
+          type: string
+        sent_at:
+          example: 2026-12-27T10:15:02Z
+          type: string
+        delivered_at:
+          description: Empty until it is delivered
+          type: string
+        read_at:
+          description: Empty until it is read
+          type: string
+      type: object
+    RcsMessageStatusResponse:
+      example:
+        data:
+          id: id
+          from: my-agent
+          to: "12025550123"
+          message_type: text
+          traffic_type: authentication
+          status: queued
+          error: error
+          error_code: error_code
+          sent_at: 2026-12-27T10:15:02Z
+          delivered_at: delivered_at
+          read_at: read_at
+      properties:
+        data:
+          $ref: "#/components/schemas/RcsMessageStatus"
+      required:
+      - data
+      type: object
+    RcsSuggestion:
+      example:
+        type: reply
+        text: Copy code
+        reply_id: reply_id
+        persistent: true
+        url: url
+        webview: full
+        phone_number: phone_number
+        latitude: 6.027456183070403
+        longitude: 1.4658129805029452
+        label: label
+        query: query
+        title: title
+        description: description
+        start_time: 2000-01-23T04:56:07.000+00:00
+        end_time: 2000-01-23T04:56:07.000+00:00
+        copy_text: copy_text
+        fallback_url: fallback_url
+      properties:
+        type:
+          description: |
+            - `reply`: sends its text back to you
+            - `url`: needs `url`
+            - `dial`: needs `phone_number`
+            - `location`: needs `latitude` and `longitude`, or `query`
+            - `share_location`: asks the user for a location
+            - `calendar`: needs `title`, `start_time` and `end_time`
+            - `copy`: needs `copy_text`
+          enum:
+          - reply
+          - url
+          - dial
+          - location
+          - share_location
+          - calendar
+          - copy
+          type: string
+        text:
+          example: Copy code
+          maxLength: 25
+          type: string
+        reply_id:
+          description: "Your own value, sent back in `rcs_received` when the user\
+            \ taps it. Without it, `text` is sent back."
+          maxLength: 2048
+          type: string
+        persistent:
+          description: "Only for `text` messages, at most 4. The button stays with\
+            \ the message in Google Messages."
+          type: boolean
+        url:
+          maxLength: 2048
+          type: string
+        webview:
+          description: "Opens `url` inside the messages app, where the phone supports\
+            \ it"
+          enum:
+          - full
+          - half
+          - tall
+          type: string
+        phone_number:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        label:
+          description: Name shown at the location
+          type: string
+        query:
+          description: "Text to search on the map, instead of `latitude` and `longitude`"
+          type: string
+        title:
+          description: Calendar event title
+          maxLength: 100
+          type: string
+        description:
+          description: "Calendar event description, or the description of a webview\
+            \ for screen readers"
+          maxLength: 500
+          type: string
+        start_time:
+          format: date-time
+          type: string
+        end_time:
+          format: date-time
+          type: string
+        copy_text:
+          maxLength: 1024
+          type: string
+        fallback_url:
+          description: Opened when the phone does not support the action
+          maxLength: 2048
+          type: string
+      required:
+      - text
+      - type
+      type: object
+    RcsTemplate:
+      example:
+        template_id: template_id
+        name: name
+        traffic_type: traffic_type
+        variables: 0
+        message: {}
+      properties:
+        template_id:
+          type: string
+        name:
+          type: string
+        traffic_type:
+          type: string
+        variables:
+          description: How many variables it needs
+          type: integer
+        message:
+          description: "The message, with the fields of **Send an RCS message**"
+          type: object
+      type: object
     ReleaseNumberResponse:
       example:
         status: ok
@@ -12771,6 +14612,28 @@ components:
         number:
           example: "4930123456"
           type: string
+      type: object
+    RevokeRcsMessageRequest:
+      example:
+        message_id: message_id
+      properties:
+        message_id:
+          type: string
+      required:
+      - message_id
+      type: object
+    RevokeRcsMessageResponse:
+      example:
+        id: id
+        revoked: true
+      properties:
+        id:
+          type: string
+        revoked:
+          type: boolean
+      required:
+      - id
+      - revoked
       type: object
     Send3CXRequest:
       example:
@@ -12910,6 +14773,686 @@ components:
           type: string
         server_id:
           type: string
+      type: object
+    SendRcsMessageRequest:
+      example:
+        from: my-agent
+        to: "12025550123"
+        message_type: text
+        traffic_type: authentication
+        ttl: 103792
+        message: message
+        media_id: media_id
+        link: link
+        thumbnail: thumbnail
+        card:
+          title: title
+          description: description
+          media_id: media_id
+          link: link
+          thumbnail: thumbnail
+          alt_text: alt_text
+          height: medium
+          orientation: vertical
+          image_side: left
+          suggestions:
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+        cards:
+        - title: title
+          description: description
+          media_id: media_id
+          link: link
+          thumbnail: thumbnail
+          alt_text: alt_text
+          height: medium
+          orientation: vertical
+          image_side: left
+          suggestions:
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+        - title: title
+          description: description
+          media_id: media_id
+          link: link
+          thumbnail: thumbnail
+          alt_text: alt_text
+          height: medium
+          orientation: vertical
+          image_side: left
+          suggestions:
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+        - title: title
+          description: description
+          media_id: media_id
+          link: link
+          thumbnail: thumbnail
+          alt_text: alt_text
+          height: medium
+          orientation: vertical
+          image_side: left
+          suggestions:
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+        - title: title
+          description: description
+          media_id: media_id
+          link: link
+          thumbnail: thumbnail
+          alt_text: alt_text
+          height: medium
+          orientation: vertical
+          image_side: left
+          suggestions:
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+        - title: title
+          description: description
+          media_id: media_id
+          link: link
+          thumbnail: thumbnail
+          alt_text: alt_text
+          height: medium
+          orientation: vertical
+          image_side: left
+          suggestions:
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+          - type: reply
+            text: Copy code
+            reply_id: reply_id
+            persistent: true
+            url: url
+            webview: full
+            phone_number: phone_number
+            latitude: 6.027456183070403
+            longitude: 1.4658129805029452
+            label: label
+            query: query
+            title: title
+            description: description
+            start_time: 2000-01-23T04:56:07.000+00:00
+            end_time: 2000-01-23T04:56:07.000+00:00
+            copy_text: copy_text
+            fallback_url: fallback_url
+        card_width: medium
+        fit: false
+        template_id: template_id
+        variables:
+        - variables
+        - variables
+        suggestions:
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+        - type: reply
+          text: Copy code
+          reply_id: reply_id
+          persistent: true
+          url: url
+          webview: full
+          phone_number: phone_number
+          latitude: 6.027456183070403
+          longitude: 1.4658129805029452
+          label: label
+          query: query
+          title: title
+          description: description
+          start_time: 2000-01-23T04:56:07.000+00:00
+          end_time: 2000-01-23T04:56:07.000+00:00
+          copy_text: copy_text
+          fallback_url: fallback_url
+      properties:
+        from:
+          description: "The ID of your RCS agent, with or without `@rbm.goog`"
+          example: my-agent
+          type: string
+        to:
+          description: Number in international format
+          example: "12025550123"
+          type: string
+        message_type:
+          enum:
+          - text
+          - file
+          - card
+          - carousel
+          - template
+          type: string
+        traffic_type:
+          description: "Required, except for a template (then it replaces the template's\
+            \ own)"
+          enum:
+          - authentication
+          - transaction
+          - promotion
+          - service_request
+          - acknowledgement
+          type: string
+        ttl:
+          description: Seconds after which an undelivered message is taken back (6
+            seconds to 15 days). Without it Google keeps trying.
+          maximum: 1296000
+          minimum: 6
+          type: integer
+        message:
+          maxLength: 3072
+          type: string
+        media_id:
+          type: string
+        link:
+          description: Public link of the file
+          type: string
+        thumbnail:
+          description: Public link of a small preview image (up to 100 kB)
+          type: string
+        card:
+          $ref: "#/components/schemas/RcsCard"
+        cards:
+          items:
+            $ref: "#/components/schemas/RcsCard"
+          maxItems: 10
+          minItems: 2
+          type: array
+        card_width:
+          default: medium
+          description: Only for `carousel`
+          enum:
+          - small
+          - medium
+          type: string
+        fit:
+          default: false
+          description: For `card` (vertical) and `carousel`. `true` shows the whole
+            image or video instead of cropping it.
+          type: boolean
+        template_id:
+          type: string
+        variables:
+          description: "The values for `{{1}}`, `{{2}}` and so on, in this order"
+          items:
+            type: string
+          type: array
+        suggestions:
+          items:
+            $ref: "#/components/schemas/RcsSuggestion"
+          maxItems: 11
+          type: array
+      required:
+      - from
+      - message_type
+      - to
+      type: object
+    SendRcsMessageResponse:
+      example:
+        id: 0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10
+        status: sent
+        error: ""
+        error_code: ""
+      properties:
+        id:
+          example: 0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10
+          type: string
+        status:
+          enum:
+          - sent
+          - failed
+          type: string
+        error:
+          example: ""
+          type: string
+        error_code:
+          description: "Google's HTTP status, empty when there is no error or no answer"
+          example: ""
+          type: string
+      required:
+      - id
+      - status
       type: object
     SendWhatsappMessageRequest:
       example:
@@ -13785,6 +16328,22 @@ components:
       - code
       - message
       type: object
+    ChatContentPart_image_url:
+      description: "For `image_url`, only in a `user` message and only with models\
+        \ that accept images. At most 10 images per request."
+      properties:
+        url:
+          description: "An https URL, or a png, jpeg, webp or gif as a data URL (`data:image/png;base64,...`)."
+          type: string
+        detail:
+          enum:
+          - auto
+          - low
+          - high
+          type: string
+      required:
+      - url
+      type: object
     ErrorResponse_error:
       example:
         code: 422
@@ -13807,6 +16366,72 @@ components:
       - code
       - message
       - reason
+      type: object
+    OpenAIChatRequest_stream_options:
+      example:
+        include_usage: true
+      properties:
+        include_usage:
+          description: One more event with `usage` before the end.
+          type: boolean
+      type: object
+    OpenAIChatResponse_choices_inner:
+      example:
+        index: 0
+        finish_reason: stop
+        message:
+          role: system
+          content: ""
+          tool_calls:
+          - key: ""
+          - key: ""
+          tool_call_id: tool_call_id
+      properties:
+        index:
+          type: integer
+        finish_reason:
+          example: stop
+          type: string
+        message:
+          $ref: "#/components/schemas/ChatMessage"
+      type: object
+    OpenAIErrorResponse_error:
+      example:
+        message: This model does not exist or is not enabled for your account
+        type: not_found_error
+        param: param
+        code: model_not_found
+      properties:
+        message:
+          example: This model does not exist or is not enabled for your account
+          type: string
+        type:
+          example: not_found_error
+          type: string
+        param:
+          nullable: true
+          type: string
+        code:
+          example: model_not_found
+          nullable: true
+          type: string
+      required:
+      - message
+      - type
+      type: object
+    OpenAIUsage_prompt_tokens_details:
+      example:
+        cached_tokens: 5
+      properties:
+        cached_tokens:
+          type: integer
+      type: object
+    OpenAIUsage_completion_tokens_details:
+      example:
+        reasoning_tokens: 2
+      properties:
+        reasoning_tokens:
+          type: integer
       type: object
     Send3CXResponse_data_from:
       example:
@@ -14437,8 +17062,9 @@ x-webhooks:
       description: |
         Sent for each WhatsApp message received on one of your WhatsApp numbers, once per message.
 
-        Subscribe on **Utilities → Webhooks** (field `whatsapp_received`, version `v1`). Files (photos, documents, voice
-        messages) are announced with their type, name and caption; the file itself is not in the event.
+        Subscribe on **Utilities → Webhooks** (field `whatsapp_received`, version `v1`). For files (photos,
+        videos, voice messages, documents, stickers) `file_url` is a link to download the file; it needs no sign-in and
+        works for 30 days, so save the files you want to keep.
       parameters:
       - name: Content-Type
         in: header
@@ -14583,6 +17209,12 @@ x-webhooks:
                     file_name:
                       type: string
                       description: Files only; set for documents.
+                    file_url:
+                      type: string
+                      format: uri
+                      description: "Files only: a link to download the file, valid\
+                        \ for 30 days. Anyone with the link can open it. 404: the\
+                        \ file is no longer available."
                     location:
                       type: object
                       properties:
@@ -14622,6 +17254,25 @@ x-webhooks:
                     type: text
                     text: Is my order on its way?
                     received_at: 2026-12-27T10:15:02Z
+              image:
+                summary: Photo with a caption
+                value:
+                  event: whatsapp_received
+                  event_id: 1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d
+                  timestamp: 2026-12-27T10:15:40Z
+                  version: v1
+                  data:
+                    message_id: 3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b
+                    from: "12025550123"
+                    user_id: ""
+                    to: "15551234567"
+                    name: Ann Lee
+                    type: image
+                    text: This is the part
+                    received_at: 2026-12-27T10:15:40Z
+                    mime_type: image/jpeg
+                    file_name: ""
+                    file_url: https://portal.par-infinity.com/wa-file/eyJzIjoi.../
               button:
                 summary: Answer to a button of your message
                 value:
@@ -14796,6 +17447,273 @@ x-webhooks:
                     status: failed
                     error: Message undeliverable
                     error_code: "131026"
+      responses:
+        "200":
+          description: |
+            Any 2xx status means the event was received. The response body is ignored. Answer within 5 seconds.
+        "500":
+          description: |
+            Any other status, a timeout (5 seconds), a redirect or a connection error is a failed attempt and is
+            retried (see **Webhooks → Delivery and retries**).
+  rcs_received:
+    post:
+      tags:
+      - Webhooks
+      summary: rcs_received
+      operationId: rcsReceived
+      security: []
+      description: |
+        Sent for each RCS message received by one of your RCS agents, once per message.
+
+        Subscribe on **Utilities → Webhooks** (field `rcs_received`, version `v1`).
+      parameters:
+      - name: Content-Type
+        in: header
+        schema:
+          type: string
+          example: application/json
+      - name: User-Agent
+        in: header
+        schema:
+          type: string
+          example: CPaaS-Webhooks/1
+      - name: X-Webhook-Event
+        in: header
+        description: Always `rcs_received`.
+        schema:
+          type: string
+          example: rcs_received
+      - name: X-Webhook-Id
+        in: header
+        description: The `event_id` of the payload.
+        schema:
+          type: string
+      - name: X-Webhook-Timestamp
+        in: header
+        description: Every request of a webhook that has a signing secret. Unix time
+          (seconds) when the request was signed.
+        schema:
+          type: string
+          example: "1761811292"
+      - name: X-Webhook-Signature
+        in: header
+        description: "Every request of a webhook that has a signing secret: `sha256=`\
+          \ and the hex HMAC-SHA256, as for `call_notification`."
+        schema:
+          type: string
+          example: sha256=5f2c...e81a
+      - name: Authorization
+        in: header
+        description: "Basic or Bearer authentication only, with the credentials you\
+          \ saved."
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - event
+              - event_id
+              - timestamp
+              - version
+              - data
+              properties:
+                event:
+                  type: string
+                  enum:
+                  - rcs_received
+                event_id:
+                  type: string
+                timestamp:
+                  type: string
+                  format: date-time
+                version:
+                  type: string
+                  enum:
+                  - v1
+                test:
+                  type: boolean
+                  description: Only in requests of the Test button
+                data:
+                  type: object
+                  properties:
+                    message_id:
+                      type: string
+                    from:
+                      type: string
+                      description: The user's number
+                    to:
+                      type: string
+                      description: The ID of your RCS agent
+                    type:
+                      type: string
+                      description: "`reply`: a suggested reply was tapped. `action`:\
+                        \ another button was tapped."
+                      enum:
+                      - text
+                      - reply
+                      - action
+                      - location
+                      - file
+                    text:
+                      type: string
+                    received_at:
+                      type: string
+                      format: date-time
+                    reply_id:
+                      type: string
+                      description: "`reply` and `action`: the `reply_id` you sent"
+                    location:
+                      type: object
+                      properties:
+                        latitude:
+                          type: number
+                        longitude:
+                          type: number
+                    mime_type:
+                      type: string
+                      description: Only for `file`
+                    file_name:
+                      type: string
+                      description: Only for `file`
+                    link:
+                      type: string
+                      description: "`file`: where Google keeps the file"
+            example:
+              event: rcs_received
+              event_id: 4d1f0c2b7a9e8d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a392817060504
+              timestamp: 2026-12-27T10:15:02Z
+              version: v1
+              data:
+                message_id: 6a412d9d552f1e8a7b9c100b7f2c3e4c
+                from: "12025550123"
+                to: my-agent
+                type: reply
+                text: "Yes, please"
+                received_at: 2026-12-27T10:15:02Z
+                reply_id: confirm_yes
+      responses:
+        "200":
+          description: |
+            Any 2xx status means the event was received. The response body is ignored. Answer within 5 seconds.
+        "500":
+          description: |
+            Any other status, a timeout (5 seconds), a redirect or a connection error is a failed attempt and is
+            retried (see **Webhooks → Delivery and retries**).
+  rcs_status:
+    post:
+      tags:
+      - Webhooks
+      summary: rcs_status
+      operationId: rcsStatus
+      security: []
+      description: |
+        Sent when an RCS message you sent is delivered, read or expired. `failed` is only sent for messages of an RCS broadcast; for the
+        API, refused messages are in the answer of **Send an RCS message**.
+
+        Subscribe on **Utilities → Webhooks** (field `rcs_status`, version `v1`).
+      parameters:
+      - name: Content-Type
+        in: header
+        schema:
+          type: string
+          example: application/json
+      - name: User-Agent
+        in: header
+        schema:
+          type: string
+          example: CPaaS-Webhooks/1
+      - name: X-Webhook-Event
+        in: header
+        description: Always `rcs_status`.
+        schema:
+          type: string
+          example: rcs_status
+      - name: X-Webhook-Id
+        in: header
+        description: The `event_id` of the payload.
+        schema:
+          type: string
+      - name: X-Webhook-Timestamp
+        in: header
+        description: Every request of a webhook that has a signing secret. Unix time
+          (seconds) when the request was signed.
+        schema:
+          type: string
+          example: "1761811292"
+      - name: X-Webhook-Signature
+        in: header
+        description: "Every request of a webhook that has a signing secret: `sha256=`\
+          \ and the hex HMAC-SHA256, as for `call_notification`."
+        schema:
+          type: string
+          example: sha256=5f2c...e81a
+      - name: Authorization
+        in: header
+        description: "Basic or Bearer authentication only, with the credentials you\
+          \ saved."
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - event
+              - event_id
+              - timestamp
+              - version
+              - data
+              properties:
+                event:
+                  type: string
+                  enum:
+                  - rcs_status
+                event_id:
+                  type: string
+                timestamp:
+                  type: string
+                  format: date-time
+                version:
+                  type: string
+                  enum:
+                  - v1
+                test:
+                  type: boolean
+                  description: Only in requests of the Test button
+                data:
+                  type: object
+                  properties:
+                    message_id:
+                      type: string
+                      description: '`id` from **Send an RCS message**'
+                    from:
+                      type: string
+                      description: The ID of your RCS agent
+                    to:
+                      type: string
+                    status:
+                      type: string
+                      enum:
+                      - delivered
+                      - read
+                      - expired
+                      - failed
+            example:
+              event: rcs_status
+              event_id: 7a9e8d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a3928170605044d1f0c2b
+              timestamp: 2026-12-27T10:15:04Z
+              version: v1
+              data:
+                message_id: 0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10
+                from: my-agent
+                to: "12025550123"
+                status: delivered
       responses:
         "200":
           description: |

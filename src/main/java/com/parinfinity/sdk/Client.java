@@ -31,6 +31,7 @@ public class Client {
   public final VoiceApi voice;
   public final EmailApi email;
   public final WhatsAppApi whatsapp;
+  public final RcsApi rcs;
   public final MediaApi media;
   public final FlowApi flow;
   public final AiApi ai;
@@ -57,13 +58,14 @@ public class Client {
       }
     };
     api.updateBaseUri(options.host.replaceAll("/+$", ""));
-    api.setRequestInterceptor(r -> r.setHeader("Authorization", key).setHeader("User-Agent", "parinfinity-java/0.1.1"));
+    api.setRequestInterceptor(r -> r.setHeader("Authorization", key).setHeader("User-Agent", "parinfinity-java/0.2.0"));
     sms = new SmsApi(api);
     account = new AccountApi(api);
     numbers = new NumbersApi(api);
     voice = new VoiceApi(api);
     email = new EmailApi(api);
     whatsapp = new WhatsAppApi(api);
+    rcs = new RcsApi(api);
     media = new MediaApi(api);
     flow = new FlowApi(api);
     ai = new AiApi(api);
@@ -82,7 +84,8 @@ public class Client {
   /** Why the API refused the request, or null. The HTTP status is {@code e.getCode()}; 404: no item has this ID. */
   public static String reason(ApiException e) {
     try {
-      JsonNode reason = new ObjectMapper().readTree(String.valueOf(e.getResponseBody())).at("/error/reason");
+      JsonNode error = new ObjectMapper().readTree(String.valueOf(e.getResponseBody())).path("error");
+      JsonNode reason = error.has("reason") ? error.get("reason") : error.path("message"); // AI errors have only a message
       return reason.isTextual() ? reason.asText() : null;
     } catch (IOException notJson) {
       return null;

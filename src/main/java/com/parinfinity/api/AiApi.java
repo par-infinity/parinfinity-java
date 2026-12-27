@@ -19,9 +19,16 @@ import com.parinfinity.Configuration;
 import com.parinfinity.Pair;
 
 import com.parinfinity.model.AIErrorResponse;
+import com.parinfinity.model.AIModel;
+import com.parinfinity.model.AIModelList;
 import com.parinfinity.model.AIRequest;
+import java.math.BigDecimal;
 import com.parinfinity.model.ChatCompletionRequest;
 import java.io.File;
+import com.parinfinity.model.OpenAIChatRequest;
+import com.parinfinity.model.OpenAIChatResponse;
+import com.parinfinity.model.OpenAIErrorResponse;
+import com.parinfinity.model.OpenAITranscription;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -178,53 +185,53 @@ public class AiApi {
 
   /**
    * Chat completion
-   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run. Streaming is not available: leave &#x60;stream&#x60; out. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
+   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of server-sent events: &#x60;data:&#x60; with a part of the answer, at the end &#x60;event: settlement&#x60; and &#x60;data: [DONE]&#x60;; &#x60;event: error&#x60; if it fails.  For a library made for OpenAI, use **Chat completion (OpenAI format)**. 
    * @param chatCompletionRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
    * @return AIRequest
    * @throws ApiException if fails to make API call
    */
-  public AIRequest createChatCompletion(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest) throws ApiException {
-    return createChatCompletion(idempotencyKey, chatCompletionRequest, null);
+  public AIRequest createChatCompletion(@javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, @javax.annotation.Nullable String idempotencyKey) throws ApiException {
+    return createChatCompletion(chatCompletionRequest, idempotencyKey, null);
   }
 
   /**
    * Chat completion
-   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run. Streaming is not available: leave &#x60;stream&#x60; out. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
+   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of server-sent events: &#x60;data:&#x60; with a part of the answer, at the end &#x60;event: settlement&#x60; and &#x60;data: [DONE]&#x60;; &#x60;event: error&#x60; if it fails.  For a library made for OpenAI, use **Chat completion (OpenAI format)**. 
    * @param chatCompletionRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
    * @param headers Optional headers to include in the request
    * @return AIRequest
    * @throws ApiException if fails to make API call
    */
-  public AIRequest createChatCompletion(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, Map<String, String> headers) throws ApiException {
-    ApiResponse<AIRequest> localVarResponse = createChatCompletionWithHttpInfo(idempotencyKey, chatCompletionRequest, headers);
+  public AIRequest createChatCompletion(@javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, @javax.annotation.Nullable String idempotencyKey, Map<String, String> headers) throws ApiException {
+    ApiResponse<AIRequest> localVarResponse = createChatCompletionWithHttpInfo(chatCompletionRequest, idempotencyKey, headers);
     return localVarResponse.getData();
   }
 
   /**
    * Chat completion
-   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run. Streaming is not available: leave &#x60;stream&#x60; out. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
+   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of server-sent events: &#x60;data:&#x60; with a part of the answer, at the end &#x60;event: settlement&#x60; and &#x60;data: [DONE]&#x60;; &#x60;event: error&#x60; if it fails.  For a library made for OpenAI, use **Chat completion (OpenAI format)**. 
    * @param chatCompletionRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
    * @return ApiResponse&lt;AIRequest&gt;
    * @throws ApiException if fails to make API call
    */
-  public ApiResponse<AIRequest> createChatCompletionWithHttpInfo(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest) throws ApiException {
-    return createChatCompletionWithHttpInfo(idempotencyKey, chatCompletionRequest, null);
+  public ApiResponse<AIRequest> createChatCompletionWithHttpInfo(@javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, @javax.annotation.Nullable String idempotencyKey) throws ApiException {
+    return createChatCompletionWithHttpInfo(chatCompletionRequest, idempotencyKey, null);
   }
 
   /**
    * Chat completion
-   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run. Streaming is not available: leave &#x60;stream&#x60; out. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
+   * Send a conversation to a model and get its answer. The answer is in &#x60;result&#x60;.  Tools are never run by us: when the model wants one, &#x60;result&#x60; has the tool call for you to run.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of server-sent events: &#x60;data:&#x60; with a part of the answer, at the end &#x60;event: settlement&#x60; and &#x60;data: [DONE]&#x60;; &#x60;event: error&#x60; if it fails.  For a library made for OpenAI, use **Chat completion (OpenAI format)**. 
    * @param chatCompletionRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
    * @param headers Optional headers to include in the request
    * @return ApiResponse&lt;AIRequest&gt;
    * @throws ApiException if fails to make API call
    */
-  public ApiResponse<AIRequest> createChatCompletionWithHttpInfo(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, Map<String, String> headers) throws ApiException {
-    HttpRequest.Builder localVarRequestBuilder = createChatCompletionRequestBuilder(idempotencyKey, chatCompletionRequest, headers);
+  public ApiResponse<AIRequest> createChatCompletionWithHttpInfo(@javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, @javax.annotation.Nullable String idempotencyKey, Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = createChatCompletionRequestBuilder(chatCompletionRequest, idempotencyKey, headers);
     try {
       HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
           localVarRequestBuilder.build(),
@@ -271,11 +278,7 @@ public class AiApi {
     }
   }
 
-  private HttpRequest.Builder createChatCompletionRequestBuilder(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, Map<String, String> headers) throws ApiException {
-    // verify the required parameter 'idempotencyKey' is set
-    if (idempotencyKey == null) {
-      throw new ApiException(400, "Missing the required parameter 'idempotencyKey' when calling createChatCompletion");
-    }
+  private HttpRequest.Builder createChatCompletionRequestBuilder(@javax.annotation.Nonnull ChatCompletionRequest chatCompletionRequest, @javax.annotation.Nullable String idempotencyKey, Map<String, String> headers) throws ApiException {
     // verify the required parameter 'chatCompletionRequest' is set
     if (chatCompletionRequest == null) {
       throw new ApiException(400, "Missing the required parameter 'chatCompletionRequest' when calling createChatCompletion");
@@ -311,66 +314,393 @@ public class AiApi {
   }
 
   /**
-   * Transcribe audio
-   * Turn an audio file into text. By default the file is queued and the answer is &#x60;202&#x60;: ask for the result with **Get an AI request**. With &#x60;async&#x60; &#x3D; &#x60;false&#x60; the answer has the result. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
-   * @param _file The audio file. Size and length are limited by your account. (required)
-   * @param model A model enabled for your account. (required)
-   * @param extraArgs Optional JSON text with &#x60;language&#x60;, &#x60;prompt&#x60; or &#x60;temperature&#x60;. (optional)
-   * @param async &#x60;false&#x60;: wait for the result. (optional, default to true)
-   * @return AIRequest
+   * Chat completion (OpenAI format)
+   * The same service as **Chat completion**, with the request and answer of OpenAI, so that libraries and tools made for OpenAI work: set the base URL to &#x60;https://api.par-infinity.com/api/v1/ai/openai&#x60; and use your API key.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of &#x60;data:&#x60; events with &#x60;chat.completion.chunk&#x60; objects, then &#x60;data: [DONE]&#x60;. Tools are never run by us: the answer has the tool call for you to run. 
+   * @param openAIChatRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @return OpenAIChatResponse
    * @throws ApiException if fails to make API call
    */
-  public AIRequest createTranscription(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async) throws ApiException {
-    return createTranscription(idempotencyKey, _file, model, extraArgs, async, null);
+  public OpenAIChatResponse createOpenAIChatCompletion(@javax.annotation.Nonnull OpenAIChatRequest openAIChatRequest, @javax.annotation.Nullable String idempotencyKey) throws ApiException {
+    return createOpenAIChatCompletion(openAIChatRequest, idempotencyKey, null);
+  }
+
+  /**
+   * Chat completion (OpenAI format)
+   * The same service as **Chat completion**, with the request and answer of OpenAI, so that libraries and tools made for OpenAI work: set the base URL to &#x60;https://api.par-infinity.com/api/v1/ai/openai&#x60; and use your API key.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of &#x60;data:&#x60; events with &#x60;chat.completion.chunk&#x60; objects, then &#x60;data: [DONE]&#x60;. Tools are never run by us: the answer has the tool call for you to run. 
+   * @param openAIChatRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @param headers Optional headers to include in the request
+   * @return OpenAIChatResponse
+   * @throws ApiException if fails to make API call
+   */
+  public OpenAIChatResponse createOpenAIChatCompletion(@javax.annotation.Nonnull OpenAIChatRequest openAIChatRequest, @javax.annotation.Nullable String idempotencyKey, Map<String, String> headers) throws ApiException {
+    ApiResponse<OpenAIChatResponse> localVarResponse = createOpenAIChatCompletionWithHttpInfo(openAIChatRequest, idempotencyKey, headers);
+    return localVarResponse.getData();
+  }
+
+  /**
+   * Chat completion (OpenAI format)
+   * The same service as **Chat completion**, with the request and answer of OpenAI, so that libraries and tools made for OpenAI work: set the base URL to &#x60;https://api.par-infinity.com/api/v1/ai/openai&#x60; and use your API key.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of &#x60;data:&#x60; events with &#x60;chat.completion.chunk&#x60; objects, then &#x60;data: [DONE]&#x60;. Tools are never run by us: the answer has the tool call for you to run. 
+   * @param openAIChatRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @return ApiResponse&lt;OpenAIChatResponse&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<OpenAIChatResponse> createOpenAIChatCompletionWithHttpInfo(@javax.annotation.Nonnull OpenAIChatRequest openAIChatRequest, @javax.annotation.Nullable String idempotencyKey) throws ApiException {
+    return createOpenAIChatCompletionWithHttpInfo(openAIChatRequest, idempotencyKey, null);
+  }
+
+  /**
+   * Chat completion (OpenAI format)
+   * The same service as **Chat completion**, with the request and answer of OpenAI, so that libraries and tools made for OpenAI work: set the base URL to &#x60;https://api.par-infinity.com/api/v1/ai/openai&#x60; and use your API key.  With &#x60;stream&#x60; &#x3D; &#x60;true&#x60; the answer is a list of &#x60;data:&#x60; events with &#x60;chat.completion.chunk&#x60; objects, then &#x60;data: [DONE]&#x60;. Tools are never run by us: the answer has the tool call for you to run. 
+   * @param openAIChatRequest  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;OpenAIChatResponse&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<OpenAIChatResponse> createOpenAIChatCompletionWithHttpInfo(@javax.annotation.Nonnull OpenAIChatRequest openAIChatRequest, @javax.annotation.Nullable String idempotencyKey, Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = createOpenAIChatCompletionRequestBuilder(openAIChatRequest, idempotencyKey, headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("createOpenAIChatCompletion", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody == null) {
+          return new ApiResponse<OpenAIChatResponse>(
+              localVarResponse.statusCode(),
+              localVarResponse.headers().map(),
+              null
+          );
+        }
+
+        
+        
+        String responseBody = new String(localVarResponseBody.readAllBytes());
+        OpenAIChatResponse responseValue = responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<OpenAIChatResponse>() {});
+        
+
+        return new ApiResponse<OpenAIChatResponse>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            responseValue
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder createOpenAIChatCompletionRequestBuilder(@javax.annotation.Nonnull OpenAIChatRequest openAIChatRequest, @javax.annotation.Nullable String idempotencyKey, Map<String, String> headers) throws ApiException {
+    // verify the required parameter 'openAIChatRequest' is set
+    if (openAIChatRequest == null) {
+      throw new ApiException(400, "Missing the required parameter 'openAIChatRequest' when calling createOpenAIChatCompletion");
+    }
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/ai/openai/chat/completions/";
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    if (idempotencyKey != null) {
+      localVarRequestBuilder.header("Idempotency-Key", idempotencyKey.toString());
+    }
+    localVarRequestBuilder.header("Content-Type", "application/json");
+    localVarRequestBuilder.header("Accept", "application/json, text/event-stream");
+
+    try {
+      byte[] localVarPostBody = memberVarObjectMapper.writeValueAsBytes(openAIChatRequest);
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(localVarPostBody));
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
+  }
+
+  /**
+   * Transcribe audio (OpenAI format)
+   * Turn an audio file into text; the answer has the text. For long files, **Transcribe audio** can work in the background. 
+   * @param _file The audio file. Size and length are limited by your account. (required)
+   * @param model  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @param language  (optional)
+   * @param prompt  (optional)
+   * @param temperature  (optional)
+   * @param responseFormat  (optional, default to json)
+   * @return OpenAITranscription
+   * @throws ApiException if fails to make API call
+   */
+  public OpenAITranscription createOpenAITranscription(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String language, @javax.annotation.Nullable String prompt, @javax.annotation.Nullable BigDecimal temperature, @javax.annotation.Nullable String responseFormat) throws ApiException {
+    return createOpenAITranscription(_file, model, idempotencyKey, language, prompt, temperature, responseFormat, null);
+  }
+
+  /**
+   * Transcribe audio (OpenAI format)
+   * Turn an audio file into text; the answer has the text. For long files, **Transcribe audio** can work in the background. 
+   * @param _file The audio file. Size and length are limited by your account. (required)
+   * @param model  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @param language  (optional)
+   * @param prompt  (optional)
+   * @param temperature  (optional)
+   * @param responseFormat  (optional, default to json)
+   * @param headers Optional headers to include in the request
+   * @return OpenAITranscription
+   * @throws ApiException if fails to make API call
+   */
+  public OpenAITranscription createOpenAITranscription(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String language, @javax.annotation.Nullable String prompt, @javax.annotation.Nullable BigDecimal temperature, @javax.annotation.Nullable String responseFormat, Map<String, String> headers) throws ApiException {
+    ApiResponse<OpenAITranscription> localVarResponse = createOpenAITranscriptionWithHttpInfo(_file, model, idempotencyKey, language, prompt, temperature, responseFormat, headers);
+    return localVarResponse.getData();
+  }
+
+  /**
+   * Transcribe audio (OpenAI format)
+   * Turn an audio file into text; the answer has the text. For long files, **Transcribe audio** can work in the background. 
+   * @param _file The audio file. Size and length are limited by your account. (required)
+   * @param model  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @param language  (optional)
+   * @param prompt  (optional)
+   * @param temperature  (optional)
+   * @param responseFormat  (optional, default to json)
+   * @return ApiResponse&lt;OpenAITranscription&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<OpenAITranscription> createOpenAITranscriptionWithHttpInfo(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String language, @javax.annotation.Nullable String prompt, @javax.annotation.Nullable BigDecimal temperature, @javax.annotation.Nullable String responseFormat) throws ApiException {
+    return createOpenAITranscriptionWithHttpInfo(_file, model, idempotencyKey, language, prompt, temperature, responseFormat, null);
+  }
+
+  /**
+   * Transcribe audio (OpenAI format)
+   * Turn an audio file into text; the answer has the text. For long files, **Transcribe audio** can work in the background. 
+   * @param _file The audio file. Size and length are limited by your account. (required)
+   * @param model  (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @param language  (optional)
+   * @param prompt  (optional)
+   * @param temperature  (optional)
+   * @param responseFormat  (optional, default to json)
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;OpenAITranscription&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<OpenAITranscription> createOpenAITranscriptionWithHttpInfo(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String language, @javax.annotation.Nullable String prompt, @javax.annotation.Nullable BigDecimal temperature, @javax.annotation.Nullable String responseFormat, Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = createOpenAITranscriptionRequestBuilder(_file, model, idempotencyKey, language, prompt, temperature, responseFormat, headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("createOpenAITranscription", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody == null) {
+          return new ApiResponse<OpenAITranscription>(
+              localVarResponse.statusCode(),
+              localVarResponse.headers().map(),
+              null
+          );
+        }
+
+        
+        
+        String responseBody = new String(localVarResponseBody.readAllBytes());
+        OpenAITranscription responseValue = responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<OpenAITranscription>() {});
+        
+
+        return new ApiResponse<OpenAITranscription>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            responseValue
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder createOpenAITranscriptionRequestBuilder(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String language, @javax.annotation.Nullable String prompt, @javax.annotation.Nullable BigDecimal temperature, @javax.annotation.Nullable String responseFormat, Map<String, String> headers) throws ApiException {
+    // verify the required parameter '_file' is set
+    if (_file == null) {
+      throw new ApiException(400, "Missing the required parameter '_file' when calling createOpenAITranscription");
+    }
+    // verify the required parameter 'model' is set
+    if (model == null) {
+      throw new ApiException(400, "Missing the required parameter 'model' when calling createOpenAITranscription");
+    }
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/ai/openai/audio/transcriptions/";
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    if (idempotencyKey != null) {
+      localVarRequestBuilder.header("Idempotency-Key", idempotencyKey.toString());
+    }
+    localVarRequestBuilder.header("Accept", "application/json, text/plain");
+
+    MultipartEntityBuilder multiPartBuilder = MultipartEntityBuilder.create();
+    boolean hasFiles = false;
+    multiPartBuilder.addBinaryBody("file", _file);
+    hasFiles = true;
+    if (model != null) {
+        multiPartBuilder.addTextBody("model", model.toString());
+    }
+    if (language != null) {
+        multiPartBuilder.addTextBody("language", language.toString());
+    }
+    if (prompt != null) {
+        multiPartBuilder.addTextBody("prompt", prompt.toString());
+    }
+    if (temperature != null) {
+        multiPartBuilder.addTextBody("temperature", temperature.toString());
+    }
+    if (responseFormat != null) {
+        multiPartBuilder.addTextBody("response_format", responseFormat.toString());
+    }
+    HttpEntity entity = multiPartBuilder.build();
+    HttpRequest.BodyPublisher formDataPublisher;
+    if (hasFiles) {
+        Pipe pipe;
+        try {
+            pipe = Pipe.open();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        new Thread(() -> {
+            try (OutputStream outputStream = Channels.newOutputStream(pipe.sink())) {
+                entity.writeTo(outputStream);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }).start();
+        formDataPublisher = HttpRequest.BodyPublishers.ofInputStream(() -> Channels.newInputStream(pipe.source()));
+    } else {
+        ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
+        try {
+            entity.writeTo(formOutputStream);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        byte[] formBytes = formOutputStream.toByteArray();
+        formDataPublisher = HttpRequest.BodyPublishers
+            .ofInputStream(() -> new ByteArrayInputStream(formBytes));
+    }
+    localVarRequestBuilder
+        .header("Content-Type", entity.getContentType().getValue())
+        .method("POST", formDataPublisher);
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
   }
 
   /**
    * Transcribe audio
    * Turn an audio file into text. By default the file is queued and the answer is &#x60;202&#x60;: ask for the result with **Get an AI request**. With &#x60;async&#x60; &#x3D; &#x60;false&#x60; the answer has the result. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
    * @param _file The audio file. Size and length are limited by your account. (required)
    * @param model A model enabled for your account. (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
+   * @param extraArgs Optional JSON text with &#x60;language&#x60;, &#x60;prompt&#x60; or &#x60;temperature&#x60;. (optional)
+   * @param async &#x60;false&#x60;: wait for the result. (optional, default to true)
+   * @return AIRequest
+   * @throws ApiException if fails to make API call
+   */
+  public AIRequest createTranscription(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async) throws ApiException {
+    return createTranscription(_file, model, idempotencyKey, extraArgs, async, null);
+  }
+
+  /**
+   * Transcribe audio
+   * Turn an audio file into text. By default the file is queued and the answer is &#x60;202&#x60;: ask for the result with **Get an AI request**. With &#x60;async&#x60; &#x3D; &#x60;false&#x60; the answer has the result. 
+   * @param _file The audio file. Size and length are limited by your account. (required)
+   * @param model A model enabled for your account. (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
    * @param extraArgs Optional JSON text with &#x60;language&#x60;, &#x60;prompt&#x60; or &#x60;temperature&#x60;. (optional)
    * @param async &#x60;false&#x60;: wait for the result. (optional, default to true)
    * @param headers Optional headers to include in the request
    * @return AIRequest
    * @throws ApiException if fails to make API call
    */
-  public AIRequest createTranscription(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async, Map<String, String> headers) throws ApiException {
-    ApiResponse<AIRequest> localVarResponse = createTranscriptionWithHttpInfo(idempotencyKey, _file, model, extraArgs, async, headers);
+  public AIRequest createTranscription(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async, Map<String, String> headers) throws ApiException {
+    ApiResponse<AIRequest> localVarResponse = createTranscriptionWithHttpInfo(_file, model, idempotencyKey, extraArgs, async, headers);
     return localVarResponse.getData();
   }
 
   /**
    * Transcribe audio
    * Turn an audio file into text. By default the file is queued and the answer is &#x60;202&#x60;: ask for the result with **Get an AI request**. With &#x60;async&#x60; &#x3D; &#x60;false&#x60; the answer has the result. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
    * @param _file The audio file. Size and length are limited by your account. (required)
    * @param model A model enabled for your account. (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
    * @param extraArgs Optional JSON text with &#x60;language&#x60;, &#x60;prompt&#x60; or &#x60;temperature&#x60;. (optional)
    * @param async &#x60;false&#x60;: wait for the result. (optional, default to true)
    * @return ApiResponse&lt;AIRequest&gt;
    * @throws ApiException if fails to make API call
    */
-  public ApiResponse<AIRequest> createTranscriptionWithHttpInfo(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async) throws ApiException {
-    return createTranscriptionWithHttpInfo(idempotencyKey, _file, model, extraArgs, async, null);
+  public ApiResponse<AIRequest> createTranscriptionWithHttpInfo(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async) throws ApiException {
+    return createTranscriptionWithHttpInfo(_file, model, idempotencyKey, extraArgs, async, null);
   }
 
   /**
    * Transcribe audio
    * Turn an audio file into text. By default the file is queued and the answer is &#x60;202&#x60;: ask for the result with **Get an AI request**. With &#x60;async&#x60; &#x3D; &#x60;false&#x60; the answer has the result. 
-   * @param idempotencyKey 8 to 128 characters, different for each new request. (required)
    * @param _file The audio file. Size and length are limited by your account. (required)
    * @param model A model enabled for your account. (required)
+   * @param idempotencyKey Optional, 8 to 128 characters, different for each new request. A repeat with the same key gets the first answer and is charged once. (optional)
    * @param extraArgs Optional JSON text with &#x60;language&#x60;, &#x60;prompt&#x60; or &#x60;temperature&#x60;. (optional)
    * @param async &#x60;false&#x60;: wait for the result. (optional, default to true)
    * @param headers Optional headers to include in the request
    * @return ApiResponse&lt;AIRequest&gt;
    * @throws ApiException if fails to make API call
    */
-  public ApiResponse<AIRequest> createTranscriptionWithHttpInfo(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async, Map<String, String> headers) throws ApiException {
-    HttpRequest.Builder localVarRequestBuilder = createTranscriptionRequestBuilder(idempotencyKey, _file, model, extraArgs, async, headers);
+  public ApiResponse<AIRequest> createTranscriptionWithHttpInfo(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async, Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = createTranscriptionRequestBuilder(_file, model, idempotencyKey, extraArgs, async, headers);
     try {
       HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
           localVarRequestBuilder.build(),
@@ -417,11 +747,7 @@ public class AiApi {
     }
   }
 
-  private HttpRequest.Builder createTranscriptionRequestBuilder(@javax.annotation.Nonnull String idempotencyKey, @javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async, Map<String, String> headers) throws ApiException {
-    // verify the required parameter 'idempotencyKey' is set
-    if (idempotencyKey == null) {
-      throw new ApiException(400, "Missing the required parameter 'idempotencyKey' when calling createTranscription");
-    }
+  private HttpRequest.Builder createTranscriptionRequestBuilder(@javax.annotation.Nonnull File _file, @javax.annotation.Nonnull String model, @javax.annotation.Nullable String idempotencyKey, @javax.annotation.Nullable String extraArgs, @javax.annotation.Nullable String async, Map<String, String> headers) throws ApiException {
     // verify the required parameter '_file' is set
     if (_file == null) {
       throw new ApiException(400, "Missing the required parameter '_file' when calling createTranscription");
@@ -486,6 +812,124 @@ public class AiApi {
     localVarRequestBuilder
         .header("Content-Type", entity.getContentType().getValue())
         .method("POST", formDataPublisher);
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
+  }
+
+  /**
+   * Get a model (OpenAI format)
+   * One model your account can use. 
+   * @param modelId  (required)
+   * @return AIModel
+   * @throws ApiException if fails to make API call
+   */
+  public AIModel getAIModel(@javax.annotation.Nonnull String modelId) throws ApiException {
+    return getAIModel(modelId, null);
+  }
+
+  /**
+   * Get a model (OpenAI format)
+   * One model your account can use. 
+   * @param modelId  (required)
+   * @param headers Optional headers to include in the request
+   * @return AIModel
+   * @throws ApiException if fails to make API call
+   */
+  public AIModel getAIModel(@javax.annotation.Nonnull String modelId, Map<String, String> headers) throws ApiException {
+    ApiResponse<AIModel> localVarResponse = getAIModelWithHttpInfo(modelId, headers);
+    return localVarResponse.getData();
+  }
+
+  /**
+   * Get a model (OpenAI format)
+   * One model your account can use. 
+   * @param modelId  (required)
+   * @return ApiResponse&lt;AIModel&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<AIModel> getAIModelWithHttpInfo(@javax.annotation.Nonnull String modelId) throws ApiException {
+    return getAIModelWithHttpInfo(modelId, null);
+  }
+
+  /**
+   * Get a model (OpenAI format)
+   * One model your account can use. 
+   * @param modelId  (required)
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;AIModel&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<AIModel> getAIModelWithHttpInfo(@javax.annotation.Nonnull String modelId, Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = getAIModelRequestBuilder(modelId, headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("getAIModel", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody == null) {
+          return new ApiResponse<AIModel>(
+              localVarResponse.statusCode(),
+              localVarResponse.headers().map(),
+              null
+          );
+        }
+
+        
+        
+        String responseBody = new String(localVarResponseBody.readAllBytes());
+        AIModel responseValue = responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<AIModel>() {});
+        
+
+        return new ApiResponse<AIModel>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            responseValue
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder getAIModelRequestBuilder(@javax.annotation.Nonnull String modelId, Map<String, String> headers) throws ApiException {
+    // verify the required parameter 'modelId' is set
+    if (modelId == null) {
+      throw new ApiException(400, "Missing the required parameter 'modelId' when calling getAIModel");
+    }
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/ai/openai/models/{model_id}/"
+        .replace("{model_id}", ApiClient.urlEncode(modelId.toString()));
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    localVarRequestBuilder.header("Accept", "application/json");
+
+    localVarRequestBuilder.method("GET", HttpRequest.BodyPublishers.noBody());
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }
@@ -598,6 +1042,115 @@ public class AiApi {
 
     String localVarPath = "/ai/requests/{request_id}/"
         .replace("{request_id}", ApiClient.urlEncode(requestId.toString()));
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    localVarRequestBuilder.header("Accept", "application/json");
+
+    localVarRequestBuilder.method("GET", HttpRequest.BodyPublishers.noBody());
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
+  }
+
+  /**
+   * List models (OpenAI format)
+   * The models your account can use now. 
+   * @return AIModelList
+   * @throws ApiException if fails to make API call
+   */
+  public AIModelList listAIModels() throws ApiException {
+    return listAIModels(null);
+  }
+
+  /**
+   * List models (OpenAI format)
+   * The models your account can use now. 
+   * @param headers Optional headers to include in the request
+   * @return AIModelList
+   * @throws ApiException if fails to make API call
+   */
+  public AIModelList listAIModels(Map<String, String> headers) throws ApiException {
+    ApiResponse<AIModelList> localVarResponse = listAIModelsWithHttpInfo(headers);
+    return localVarResponse.getData();
+  }
+
+  /**
+   * List models (OpenAI format)
+   * The models your account can use now. 
+   * @return ApiResponse&lt;AIModelList&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<AIModelList> listAIModelsWithHttpInfo() throws ApiException {
+    return listAIModelsWithHttpInfo(null);
+  }
+
+  /**
+   * List models (OpenAI format)
+   * The models your account can use now. 
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;AIModelList&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<AIModelList> listAIModelsWithHttpInfo(Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = listAIModelsRequestBuilder(headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("listAIModels", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody == null) {
+          return new ApiResponse<AIModelList>(
+              localVarResponse.statusCode(),
+              localVarResponse.headers().map(),
+              null
+          );
+        }
+
+        
+        
+        String responseBody = new String(localVarResponseBody.readAllBytes());
+        AIModelList responseValue = responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<AIModelList>() {});
+        
+
+        return new ApiResponse<AIModelList>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            responseValue
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder listAIModelsRequestBuilder(Map<String, String> headers) throws ApiException {
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/ai/openai/models/";
 
     localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
 

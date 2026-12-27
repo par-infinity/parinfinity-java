@@ -40,7 +40,7 @@ class ClientTest {
     assertEquals("acba1293an", send(c).getOriginationMessageId());
     assertThrows(ResultUnknownException.class, () -> send(c));
     JsonNode got = calls("reused-drop"); assertEquals(2, got.size());
-    assertEquals("POST /api/v1/sms/send/ test-key parinfinity-java/0.1.1", String.join(" ", got.at("/0/method").asText(), got.at("/0/path").asText(), got.at("/0/auth").asText(), got.at("/0/agent").asText()));
+    assertEquals("POST /api/v1/sms/send/ test-key parinfinity-java/0.2.0", String.join(" ", got.at("/0/method").asText(), got.at("/0/path").asText(), got.at("/0/auth").asText(), got.at("/0/agent").asText()));
     assertEquals(JSON.readTree("{\"to\":\"12025550123\",\"message\":\"Hi\",\"bind_name\":\"b\"}"), JSON.readTree(got.at("/0/body").asText()));
   }
 
@@ -48,7 +48,7 @@ class ClientTest {
 
   @TestFactory Stream<DynamicTest> everyEndpoint() throws Exception {
     Client c = make("ok");
-    Object[] areas = {c.sms, c.account, c.numbers, c.voice, c.email, c.whatsapp, c.media, c.flow, c.ai};
+    Object[] areas = {c.sms, c.account, c.numbers, c.voice, c.email, c.whatsapp, c.rcs, c.media, c.flow, c.ai};
     List<DynamicTest> tests = new ArrayList<>();
     for (JsonNode op : get("/_ops")) tests.add(DynamicTest.dynamicTest(op.get("id").asText(), () -> {
       for (Object area : areas) for (Method m : area.getClass().getMethods()) {
@@ -72,7 +72,7 @@ class ClientTest {
       }
       fail("no SDK method");
     }));
-    assertEquals(51, tests.size());
+    assertEquals(61, tests.size());
     return tests.stream();
   }
 
@@ -80,7 +80,28 @@ class ClientTest {
     send(make("limited")); assertEquals(2, calls("limited").size());
     refused(429, () -> send(new Client("test-key", at("limited-always").maxRetries(1)))); assertEquals(2, calls("limited-always").size());
     refused(429, () -> send(make("limited-long"))); assertEquals(1, calls("limited-long").size());
-    new Client("test-key", new Client.Options().host(API + "/" + RUN + "u/limited/api/v1")).ai.createTranscription("order-1042-summary", file(), "your-model", null, null);
+    new Client("test-key", new Client.Options().host(API + "/" + RUN + "u/limited/api/v1")).ai.createTranscription(file(), "your-model", "order-1042-summary", null, null);
+  }
+
+  static OpenAIChatRequest chat(Object content) {
+    return new OpenAIChatRequest().model("m").addMessagesItem(new ChatMessage().role(ChatMessage.RoleEnum.USER).content(content));
+  }
+
+  @Test void chatTextImagesAndErrors() throws Exception {
+    Client c = make("chat");
+    c.ai.createOpenAIChatCompletion(chat("Hello"), null);
+    c.ai.createOpenAIChatCompletion(chat(List.of(new ChatContentPart().type(ChatContentPart.TypeEnum.TEXT).text("What is this?"),
+        new ChatContentPart().type(ChatContentPart.TypeEnum.IMAGE_URL).imageUrl(new ChatContentPartImageUrl().url("https://example.com/a.png")))), null);
+    JsonNode got = calls("chat");
+    assertEquals("Hello", JSON.readTree(got.at("/0/body").asText()).at("/messages/0/content").asText());
+    assertEquals(JSON.readTree("[{\"type\": \"text\", \"text\": \"What is this?\"}, {\"type\": \"image_url\", \"image_url\": {\"url\": \"https://example.com/a.png\"}}]"),
+        JSON.readTree(got.at("/1/body").asText()).at("/messages/0/content"));
+    assertEquals("This model does not exist", Client.reason(refused(404, () -> make("ai-error").ai.createOpenAIChatCompletion(chat("Hello"), null))));
+    // The README says that these do not work. When this fails, they do: change the README.
+    assertThrows(ApiException.class, () -> make("stream").ai.createOpenAIChatCompletion(chat("Hello").stream(true), null));
+    ChatCompletionRequest own = new ChatCompletionRequest().model("m").stream(true).messages(chat("Hello").getMessages());
+    assertThrows(ApiException.class, () -> make("stream").ai.createChatCompletion(own, null));
+    assertThrows(ApiException.class, () -> make("text").ai.createOpenAITranscription(file(), "m", null, null, null, null, "text"));
   }
 
   @Test void neverRepeatsASend() throws Exception {
