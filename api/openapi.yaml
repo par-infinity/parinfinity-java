@@ -84,16 +84,16 @@ tags:
     the API key, the allowed IPs and the rate limit have the usual form.
   name: AI
 - description: |
-    Receive call events (Enterprise and Wholesale accounts with voice), received SMS and SMS delivery reports on
-    your own HTTPS endpoint.
+    Receive call events (Enterprise and Wholesale accounts with voice), received SMS, SMS delivery reports and WhatsApp
+    messages and statuses on your own HTTPS endpoint.
 
     ## Setup
     1. Open **Utilities → Webhooks** (needs the *API access settings* permission).
     2. Enter your callback URL: `https://` only, a public address, at most 500 characters, no `#` fragment.
     3. Enter a verify token and choose the authentication (below), then click **Verify and save**. Copy the
        signing secret shown after saving (it is shown once).
-    4. Subscribe to the fields you want: `call_notification`, `sms_received` (also set the number's SMS
-       forwarding to **Webhook → My account webhook**). `sms_status` is not a field here: delivery reports go to the
+    4. Subscribe to the fields you want: `call_notification`, `whatsapp_received`, `whatsapp_status`, `sms_received` (also set
+       the number's SMS forwarding to **Webhook → My account webhook**). `sms_status` is not a field here: delivery reports go to the
        SMS account's **HTTP DLR URL** (see **SMS account callbacks**). For 3CX no setup is needed here: set the
        number's **Send SMS to** to **Webhook → 3CX webhook URL** on **Numbers** (see **SMS → 3CX SMS provider**).
 
@@ -138,6 +138,7 @@ tags:
     Events are sent as `POST` with a JSON body (see **call_notification** below). Any 2xx answer within 5 seconds
     is a success. Otherwise we retry after 10 seconds, 1 minute and 5 minutes (4 attempts in total).
     Retries carry the same `event_id`, so ignore events you have already processed.
+    WhatsApp events can arrive out of order, and a retry can take up to a minute longer: use `timestamp`.
     After 20 events in a row fail all attempts, the webhook is paused; fix your endpoint and contact support to resume it.
 
     ## SMS account callbacks (no Webhooks page setup)
@@ -152,7 +153,8 @@ tags:
 
     ## Testing and logs
     The **Test** button next to a field posts a sample event with `"test": true`. **Recent deliveries** on the same page lists every
-    verification, test and call event of the last 7 days with the HTTP status, time and error; search by call ID.
+    verification, test, call and WhatsApp event of the last 7 days with the HTTP status, time and error; search by call
+    or message ID.
   name: Webhooks
 paths:
   /balance/:
@@ -8633,7 +8635,8 @@ paths:
         - `interactive`: `interactive_id`.
 
         The answer is `200` also when WhatsApp refused the message: check `status` (`sent` or `failed`). A number that opted
-        out of your WhatsApp messages answers `403`. An unknown `from` number answers `405`.
+        out of your WhatsApp messages, a country blocked in your WhatsApp rates, an account without active WhatsApp and a
+        reached spending limit answer `403`. An unknown `from` number answers `405`.
       operationId: sendWhatsappMessage
       requestBody:
         content:
@@ -12983,7 +12986,9 @@ components:
         header_variable:
           type: string
         body_variables:
-          description: "Values of the template text, in order, separated by commas."
+          description: "Values of the template text, in order, separated by commas.\
+            \ For a template with named variables: in the order the names first appear\
+            \ in the text."
           type: string
         url_variable:
           type: string
@@ -14414,6 +14419,383 @@ x-webhooks:
                     campaign_name: Test Campaign
                     part: 2
                     parts: 2
+      responses:
+        "200":
+          description: |
+            Any 2xx status means the event was received. The response body is ignored. Answer within 5 seconds.
+        "500":
+          description: |
+            Any other status, a timeout (5 seconds), a redirect or a connection error is a failed attempt and is
+            retried (see **Webhooks → Delivery and retries**).
+  whatsapp_received:
+    post:
+      tags:
+      - Webhooks
+      summary: whatsapp_received
+      operationId: whatsappReceived
+      security: []
+      description: |
+        Sent for each WhatsApp message received on one of your WhatsApp numbers, once per message.
+
+        Subscribe on **Utilities → Webhooks** (field `whatsapp_received`, version `v1`). Files (photos, documents, voice
+        messages) are announced with their type, name and caption; the file itself is not in the event.
+      parameters:
+      - name: Content-Type
+        in: header
+        schema:
+          type: string
+          example: application/json
+      - name: User-Agent
+        in: header
+        schema:
+          type: string
+          example: CPaaS-Webhooks/1
+      - name: X-Webhook-Event
+        in: header
+        description: Always `whatsapp_received`.
+        schema:
+          type: string
+          example: whatsapp_received
+      - name: X-Webhook-Id
+        in: header
+        description: The `event_id` of the payload.
+        schema:
+          type: string
+      - name: X-Webhook-Timestamp
+        in: header
+        description: Every request of a webhook that has a signing secret. Unix time
+          (seconds) when the request was signed.
+        schema:
+          type: string
+          example: "1761811292"
+      - name: X-Webhook-Signature
+        in: header
+        description: "Every request of a webhook that has a signing secret: `sha256=`\
+          \ and the hex HMAC-SHA256, as for `call_notification`."
+        schema:
+          type: string
+          example: sha256=5f2c...e81a
+      - name: Authorization
+        in: header
+        description: "Basic or Bearer authentication only, with the credentials you\
+          \ saved."
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - event
+              - event_id
+              - timestamp
+              - version
+              - data
+              properties:
+                event:
+                  type: string
+                  enum:
+                  - whatsapp_received
+                event_id:
+                  type: string
+                  description: Unique per message; identical on retries.
+                timestamp:
+                  type: string
+                  format: date-time
+                  description: "When the contact sent the message (UTC, ISO 8601)."
+                version:
+                  type: string
+                  enum:
+                  - v1
+                test:
+                  type: boolean
+                  description: "Only on events sent by the **Test** button, always\
+                    \ `true`."
+                data:
+                  type: object
+                  required:
+                  - message_id
+                  - from
+                  - user_id
+                  - to
+                  - name
+                  - type
+                  - text
+                  - received_at
+                  properties:
+                    message_id:
+                      type: string
+                      description: Our message ID.
+                    from:
+                      type: string
+                      description: The contact's number; empty when WhatsApp does
+                        not share it (then use `user_id`).
+                    user_id:
+                      type: string
+                      description: "The contact's WhatsApp user ID, when WhatsApp\
+                        \ sends one. It can be used as `to` when you send a message."
+                    to:
+                      type: string
+                      description: Your WhatsApp number.
+                    name:
+                      type: string
+                      description: The contact's WhatsApp profile name.
+                    type:
+                      type: string
+                      enum:
+                      - text
+                      - button
+                      - interactive
+                      - image
+                      - video
+                      - audio
+                      - document
+                      - sticker
+                      - location
+                      - contacts
+                      - reaction
+                      - unsupported
+                    text:
+                      type: string
+                      description: "The text, the caption of a file, the title of\
+                        \ the chosen button or list row, or the emoji of a reaction\
+                        \ (empty: reaction removed)."
+                    received_at:
+                      type: string
+                      format: date-time
+                    reply_id:
+                      type: string
+                      description: "`button` and `interactive`: the ID of the chosen\
+                        \ button or list row."
+                    reply_to:
+                      type: string
+                      description: The `message_id` of the message this one answers;
+                        empty if we do not know it.
+                    form:
+                      type: string
+                      description: "`interactive`: the answers of a WhatsApp form,\
+                        \ as JSON text."
+                    mime_type:
+                      type: string
+                      description: Files only.
+                    file_name:
+                      type: string
+                      description: Files only; set for documents.
+                    location:
+                      type: object
+                      properties:
+                        latitude:
+                          type: number
+                        longitude:
+                          type: number
+                        name:
+                          type: string
+                        address:
+                          type: string
+                    contacts:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          phones:
+                            type: array
+                            items:
+                              type: string
+            examples:
+              text:
+                summary: Text message
+                value:
+                  event: whatsapp_received
+                  event_id: 4d1f0c2b7a9e8d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a392817060504
+                  timestamp: 2026-12-27T10:15:02Z
+                  version: v1
+                  data:
+                    message_id: 0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10
+                    from: "12025550123"
+                    user_id: ""
+                    to: "15551234567"
+                    name: Ann Lee
+                    type: text
+                    text: Is my order on its way?
+                    received_at: 2026-12-27T10:15:02Z
+              button:
+                summary: Answer to a button of your message
+                value:
+                  event: whatsapp_received
+                  event_id: 7a9e8d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a3928170605044d1f0c2b
+                  timestamp: 2026-12-27T10:16:40Z
+                  version: v1
+                  data:
+                    message_id: 5c0d1e2f-7b8a-4c9d-8e0f-1a2b3c4d5e6f
+                    from: "12025550123"
+                    user_id: ""
+                    to: "15551234567"
+                    name: Ann Lee
+                    type: interactive
+                    text: "Yes, please"
+                    received_at: 2026-12-27T10:16:40Z
+                    reply_id: confirm_yes
+                    reply_to: 9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a
+      responses:
+        "200":
+          description: |
+            Any 2xx status means the event was received. The response body is ignored. Answer within 5 seconds.
+        "500":
+          description: |
+            Any other status, a timeout (5 seconds), a redirect or a connection error is a failed attempt and is
+            retried (see **Webhooks → Delivery and retries**).
+  whatsapp_status:
+    post:
+      tags:
+      - Webhooks
+      summary: whatsapp_status
+      operationId: whatsappStatusWebhook
+      security: []
+      description: |
+        Sent when a WhatsApp message you sent (API, campaign, flow or portal) is `sent`, `delivered`, `read` or `failed`.
+        `message_id` is the `id` returned by **Send a WhatsApp message**.
+
+        Subscribe on **Utilities → Webhooks** (field `whatsapp_status`, version `v1`). `read` comes only when the contact
+        shares read receipts. A message that the API answers with `status: failed` was never sent and gets no event.
+      parameters:
+      - name: Content-Type
+        in: header
+        schema:
+          type: string
+          example: application/json
+      - name: User-Agent
+        in: header
+        schema:
+          type: string
+          example: CPaaS-Webhooks/1
+      - name: X-Webhook-Event
+        in: header
+        description: Always `whatsapp_status`.
+        schema:
+          type: string
+          example: whatsapp_status
+      - name: X-Webhook-Id
+        in: header
+        description: The `event_id` of the payload.
+        schema:
+          type: string
+      - name: X-Webhook-Timestamp
+        in: header
+        description: Every request of a webhook that has a signing secret. Unix time
+          (seconds) when the request was signed.
+        schema:
+          type: string
+          example: "1761811292"
+      - name: X-Webhook-Signature
+        in: header
+        description: "Every request of a webhook that has a signing secret: `sha256=`\
+          \ and the hex HMAC-SHA256, as for `call_notification`."
+        schema:
+          type: string
+          example: sha256=5f2c...e81a
+      - name: Authorization
+        in: header
+        description: "Basic or Bearer authentication only, with the credentials you\
+          \ saved."
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - event
+              - event_id
+              - timestamp
+              - version
+              - data
+              properties:
+                event:
+                  type: string
+                  enum:
+                  - whatsapp_status
+                event_id:
+                  type: string
+                  description: Unique per message and status; identical on retries.
+                timestamp:
+                  type: string
+                  format: date-time
+                  description: "When the status was reached (UTC, ISO 8601)."
+                version:
+                  type: string
+                  enum:
+                  - v1
+                test:
+                  type: boolean
+                  description: "Only on events sent by the **Test** button, always\
+                    \ `true`."
+                data:
+                  type: object
+                  required:
+                  - message_id
+                  - from
+                  - to
+                  - status
+                  - error
+                  - error_code
+                  properties:
+                    message_id:
+                      type: string
+                      description: '`id` from **Send a WhatsApp message**.'
+                    from:
+                      type: string
+                      description: Your WhatsApp number.
+                    to:
+                      type: string
+                      description: The contact's number or WhatsApp user ID.
+                    status:
+                      type: string
+                      enum:
+                      - sent
+                      - delivered
+                      - read
+                      - failed
+                    error:
+                      type: string
+                      description: "`failed` only: a short reason."
+                    error_code:
+                      type: string
+                      description: "`failed` only: the WhatsApp error code, if any."
+            examples:
+              delivered:
+                summary: Delivered
+                value:
+                  event: whatsapp_status
+                  event_id: 1b2c3d4e5f60718293a4b5c6d7e8f9001b2c3d4e5f60718293a4b5c6d7e8f901
+                  timestamp: 2026-12-27T10:20:07Z
+                  version: v1
+                  data:
+                    message_id: 0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10
+                    from: "15551234567"
+                    to: "12025550123"
+                    status: delivered
+                    error: ""
+                    error_code: ""
+              failed:
+                summary: Failed
+                value:
+                  event: whatsapp_status
+                  event_id: 9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e5d6c7b8aa
+                  timestamp: 2026-12-27T10:21:40Z
+                  version: v1
+                  data:
+                    message_id: 3f2b9c0d-8e7a-4b6c-9d1e-2f3a4b5c6d7e
+                    from: "15551234567"
+                    to: "12025550124"
+                    status: failed
+                    error: Message undeliverable
+                    error_code: "131026"
       responses:
         "200":
           description: |

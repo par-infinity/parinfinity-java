@@ -57,7 +57,7 @@ public class Client {
       }
     };
     api.updateBaseUri(options.host.replaceAll("/+$", ""));
-    api.setRequestInterceptor(r -> r.setHeader("Authorization", key).setHeader("User-Agent", "parinfinity-java/0.1.0"));
+    api.setRequestInterceptor(r -> r.setHeader("Authorization", key).setHeader("User-Agent", "parinfinity-java/0.1.1"));
     sms = new SmsApi(api);
     account = new AccountApi(api);
     numbers = new NumbersApi(api);

@@ -21,7 +21,7 @@
 |**filename** | **String** | File name shown for a document. |  [optional] |
 |**templateId** | **String** | Required for &#x60;template&#x60;. |  [optional] |
 |**headerVariable** | **String** |  |  [optional] |
-|**bodyVariables** | **String** | Values of the template text, in order, separated by commas. |  [optional] |
+|**bodyVariables** | **String** | Values of the template text, in order, separated by commas. For a template with named variables: in the order the names first appear in the text. |  [optional] |
 |**urlVariable** | **String** |  |  [optional] |
 |**interactiveId** | **String** | Required for &#x60;interactive&#x60;. |  [optional] |
 |**repliedBy** | **String** | Optional. A name to store with the message. |  [optional] |

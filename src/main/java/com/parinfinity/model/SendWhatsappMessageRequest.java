@@ -520,7 +520,7 @@ public class SendWhatsappMessageRequest {
   }
 
   /**
-   * Values of the template text, in order, separated by commas.
+   * Values of the template text, in order, separated by commas. For a template with named variables: in the order the names first appear in the text.
    * @return bodyVariables
    */
   @javax.annotation.Nullable
