@@ -40,7 +40,7 @@ class ClientTest {
     assertEquals("acba1293an", send(c).getOriginationMessageId());
     assertThrows(ResultUnknownException.class, () -> send(c));
     JsonNode got = calls("reused-drop"); assertEquals(2, got.size());
-    assertEquals("POST /api/v1/sms/send/ test-key parinfinity-java/0.2.0", String.join(" ", got.at("/0/method").asText(), got.at("/0/path").asText(), got.at("/0/auth").asText(), got.at("/0/agent").asText()));
+    assertEquals("POST /api/v1/sms/send/ test-key parinfinity-java/0.2.1", String.join(" ", got.at("/0/method").asText(), got.at("/0/path").asText(), got.at("/0/auth").asText(), got.at("/0/agent").asText()));
     assertEquals(JSON.readTree("{\"to\":\"12025550123\",\"message\":\"Hi\",\"bind_name\":\"b\"}"), JSON.readTree(got.at("/0/body").asText()));
   }
 

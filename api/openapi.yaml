@@ -4,7 +4,7 @@ info:
     - We are excited to introduce you to the comprehensive documentation for the API. Whether you're a seasoned developer or just starting out, this documentation is your essential guide to understanding and utilizing the full potential of our powerful API.
     - Whether you're building web applications, mobile apps, integrations, or exploring innovative use cases, our API provides the tools you need to achieve your goals efficiently and effectively.
     - In this documentation, you'll find everything you need to get started, from a high-level overview of the API's capabilities to in-depth explanations of endpoints, request and response formats, authentication methods, error handling, and best practices. Our goal is to empower you with the knowledge to seamlessly integrate our API into your projects and unlock its vast potential.
-    - You can create API Access based on scope for different third party integrations by navigaiting to System -> API Keys.
+    - You can create API keys with their own scopes for each third-party integration. Navigate to **System → API Keys**.
     ## General API Conventions
 
     ### URLs
@@ -2378,6 +2378,11 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              from: "12345"
+              to: "12025550123"
+              message: This is a test message
+              bind_name: bind1
             schema:
               $ref: "#/components/schemas/smsSend"
         required: true
@@ -2655,6 +2660,14 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              from: "12345"
+              phone_numbers:
+              - "12025550123"
+              - "12025550124"
+              message: This is a test message
+              bind_name: bind1
+              campaign_name: Test Campaign
             schema:
               $ref: "#/components/schemas/smsSendBatch"
         required: true
@@ -5341,6 +5354,14 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              package_id: 12345dabuasdni23ndas
+              category_id: fc817204-79ee-4af1-b69c-1eccd8ec3935
+              quantity: 1
+              channels: 1
+              kyc_id: 2nbiu298das34
+              voice_forward_type: extension
+              voice_forward_destination: "1234"
             schema:
               $ref: "#/components/schemas/CreateNumberOrderRequest"
         required: true
@@ -8646,6 +8667,11 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              message_type: text
+              from: "15551234567"
+              to: "12025550123"
+              message: Hello
             schema:
               $ref: "#/components/schemas/SendWhatsappMessageRequest"
         required: true
@@ -8901,6 +8927,12 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              from: my-agent
+              to: "12025550123"
+              message_type: text
+              traffic_type: transaction
+              message: Your order has been shipped
             schema:
               $ref: "#/components/schemas/SendRcsMessageRequest"
         required: true
@@ -9139,6 +9171,8 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              message_id: 0b7f2c3e-6a41-4c2d-9d55-2f1e8a7b9c10
             schema:
               $ref: "#/components/schemas/RevokeRcsMessageRequest"
         required: true
@@ -9847,6 +9881,11 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              model: your-model
+              messages:
+              - role: user
+                content: Hello
             schema:
               $ref: "#/components/schemas/ChatCompletionRequest"
         required: true
@@ -10270,6 +10309,11 @@ paths:
       requestBody:
         content:
           application/json:
+            example:
+              model: your-model
+              messages:
+              - role: user
+                content: Hello
             schema:
               $ref: "#/components/schemas/OpenAIChatRequest"
         required: true
@@ -11673,6 +11717,9 @@ components:
           example: 1
           type: number
         channels:
+          description: |
+            Channels per number, at most the included plus the extra channels of the package (`max_channels` of a bundle).
+            Leave it out or send `0` for the included channels; fewer than included also gives the included channels. More answers `403` with the allowed maximum.
           example: 1
           type: number
         kyc_id:

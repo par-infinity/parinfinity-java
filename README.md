@@ -12,7 +12,7 @@ Add it to your `pom.xml`:
 <dependency>
     <groupId>com.par-infinity</groupId>
     <artifactId>parinfinity-sdk</artifactId>
-    <version>0.2.0</version>
+    <version>0.2.1</version>
 </dependency>
 ```
 
